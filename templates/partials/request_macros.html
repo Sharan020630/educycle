@@ -1,0 +1,66 @@
+{# Shared pieces for the request pages. #}
+
+{% macro status_badge(status) -%}
+  <span class="ec-badge bg-{{ status | status_class }}-subtle text-{{ status | status_class }}-emphasis">{{ status | label }}</span>
+{%- endmacro %}
+
+{% macro status_tabs(endpoint, current, counts) -%}
+  {% set total = counts.values() | sum %}
+  <nav aria-label="Filter by status" class="mb-3 ec-tabs-scroll">
+    <ul class="nav nav-pills ec-status-tabs flex-nowrap">
+      <li class="nav-item"><a class="nav-link{{ ' active' if not current }}" href="{{ url_for(endpoint) }}"
+         {% if not current %}aria-current="page"{% endif %}>All <span class="ec-count">{{ total }}</span></a></li>
+      {% for s in ['pending', 'accepted', 'completed', 'rejected', 'cancelled'] %}
+        <li class="nav-item"><a class="nav-link{{ ' active' if current == s }}" href="{{ url_for(endpoint, status=s) }}"
+           {% if current == s %}aria-current="page"{% endif %}>{{ s | label }} <span class="ec-count">{{ counts.get(s, 0) }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+{%- endmacro %}
+
+{% macro thumb(q) -%}
+  {% if q.resource_image %}
+    <img src="{{ url_for('static', filename='uploads/' ~ q.resource_image) }}" alt="" class="ec-thumb" loading="lazy">
+  {% else %}
+    <span class="ec-thumb ec-thumb-placeholder" aria-hidden="true"><i class="bi bi-{{ q.category_icon or 'box' }}"></i></span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro request_details(q) -%}
+  {% if q.request_type == 'borrow' and q.requested_return_date %}
+    <div class="small"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Return by <strong>{{ q.requested_return_date | date }}</strong></div>
+  {% endif %}
+  {% if q.request_type == 'exchange' and q.offered_resource_description %}
+    <div class="ec-quote mt-2"><span class="small fw-semibold d-block">Offered in exchange</span>
+      <span class="ec-prewrap">{{ q.offered_resource_description }}</span></div>
+  {% endif %}
+  {% if q.message %}
+    <div class="ec-quote mt-2"><span class="small fw-semibold d-block">Message</span>
+      <span class="ec-prewrap">{{ q.message }}</span></div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro transaction_link(txn) -%}
+  {% if txn %}
+    <a href="{{ url_for('transactions.transaction_detail', transaction_id=txn.transaction_id) }}" class="btn btn-sm btn-primary mt-2">
+      <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>View transaction
+      <span class="visually-hidden">({{ txn.transaction_status | label }})</span></a>
+  {% endif %}
+{%- endmacro %}
+
+{% macro history_list(entries, request_id) -%}
+  {% if entries %}
+    <details class="ec-history mt-2">
+      <summary class="small">Status history ({{ entries | length }})</summary>
+      <ol class="ec-history-list">
+        {% for h in entries %}
+          <li>
+            {{ status_badge(h.new_status) }}
+            <span class="small ec-muted">{{ h.created_at | datetime }}{% if h.changed_by_name %} &middot; {{ h.changed_by_name }}{% endif %}</span>
+            {% if h.note %}<span class="small d-block ec-muted">{{ h.note }}</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </details>
+  {% endif %}
+{%- endmacro %}

@@ -1,0 +1,37 @@
+{#
+  pagination(endpoint, page, pages, args): numbered pager that keeps the current filters.
+#}
+{% macro pagination(endpoint, page, pages, args={}) -%}
+  {% if pages > 1 %}
+    {% set window = [1, page - 2] | max %}
+    {% set window_end = [pages, page + 2] | min %}
+    <nav aria-label="Pagination" class="mt-4">
+      <ul class="pagination justify-content-center flex-wrap">
+        <li class="page-item{{ ' disabled' if page <= 1 }}">
+          <a class="page-link" href="{{ url_for(endpoint, page=page - 1, **args) if page > 1 else '#' }}"
+             {% if page <= 1 %}aria-disabled="true" tabindex="-1"{% endif %}>
+            <i class="bi bi-chevron-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
+        </li>
+        {% if window > 1 %}
+          <li class="page-item"><a class="page-link" href="{{ url_for(endpoint, page=1, **args) }}">1</a></li>
+          {% if window > 2 %}<li class="page-item disabled"><span class="page-link">&hellip;</span></li>{% endif %}
+        {% endif %}
+        {% for p in range(window, window_end + 1) %}
+          <li class="page-item{{ ' active' if p == page }}">
+            <a class="page-link" href="{{ url_for(endpoint, page=p, **args) }}"
+               {% if p == page %}aria-current="page"{% endif %}>{{ p }}</a>
+          </li>
+        {% endfor %}
+        {% if window_end < pages %}
+          {% if window_end < pages - 1 %}<li class="page-item disabled"><span class="page-link">&hellip;</span></li>{% endif %}
+          <li class="page-item"><a class="page-link" href="{{ url_for(endpoint, page=pages, **args) }}">{{ pages }}</a></li>
+        {% endif %}
+        <li class="page-item{{ ' disabled' if page >= pages }}">
+          <a class="page-link" href="{{ url_for(endpoint, page=page + 1, **args) if page < pages else '#' }}"
+             {% if page >= pages %}aria-disabled="true" tabindex="-1"{% endif %}>
+            <span class="visually-hidden">Next page</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </li>
+      </ul>
+    </nav>
+  {% endif %}
+{%- endmacro %}

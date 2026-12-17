@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="EduCycle - a student-to-student platform to sell, borrow, exchange and donate academic resources.">
+  <title>{% block title %}EduCycle{% endblock %} | EduCycle</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  {% macro nav_link(endpoint, text, icon=None) -%}
+    {% if endpoint_exists(endpoint) %}
+      <li class="nav-item">
+        <a class="nav-link{% if request.endpoint == endpoint %} active{% endif %}"
+           href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>
+          {% if icon %}<i class="bi bi-{{ icon }} me-1" aria-hidden="true"></i>{% endif %}{{ text }}
+        </a>
+      </li>
+    {% endif %}
+  {%- endmacro %}
+
+  <nav class="navbar navbar-expand-lg ec-navbar sticky-top" aria-label="Main navigation">
+    <div class="container">
+      <a class="ec-brand" href="{{ url_for('main.index') }}">
+        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="38" height="38">
+        <span class="ec-brand-name">Edu<span>Cycle</span></span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+              aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+          {{ nav_link('main.index', 'Home') }}
+          {{ nav_link('resources.list_resources', 'Explore Resources') }}
+          {{ nav_link('main.how_it_works', 'How It Works') }}
+          {{ nav_link('main.about', 'About Us') }}
+        </ul>
+        <ul class="navbar-nav align-items-lg-center gap-lg-1">
+          {% if current_user %}
+            {% if current_user.role == 'admin' %}
+              {{ nav_link('admin.dashboard', 'Admin', 'shield-lock') }}
+            {% else %}
+              {{ nav_link('dashboard.overview', 'Dashboard', 'speedometer2') }}
+            {% endif %}
+            {% if endpoint_exists('notifications.list_notifications') %}
+              <li class="nav-item">
+                <a class="nav-link position-relative" href="{{ url_for('notifications.list_notifications') }}"
+                   aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}">
+                  <i class="bi bi-bell fs-5" aria-hidden="true"></i>
+                  {% if unread_notifications %}<span class="ec-badge-dot">{{ unread_notifications if unread_notifications < 100 else '99+' }}</span>{% endif %}
+                </a>
+              </li>
+            {% endif %}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ current_user.full_name.split(' ')[0] }}
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                {% if current_user.role == 'student' %}
+                  {% if endpoint_exists('resources.add_resource') %}
+                    <li><a class="dropdown-item" href="{{ url_for('resources.add_resource') }}"><i class="bi bi-plus-circle me-2" aria-hidden="true"></i>List a Resource</a></li>
+                  {% endif %}
+                  {% if endpoint_exists('dashboard.overview') %}
+                    <li><a class="dropdown-item" href="{{ url_for('dashboard.overview') }}"><i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Dashboard</a></li>
+                  {% endif %}
+                  {% if endpoint_exists('dashboard.listings') %}
+                    <li><a class="dropdown-item" href="{{ url_for('dashboard.listings') }}"><i class="bi bi-collection me-2" aria-hidden="true"></i>My Listings</a></li>
+                  {% endif %}
+                  {% if endpoint_exists('requests.incoming') %}
+                    <li><a class="dropdown-item d-flex align-items-center" href="{{ url_for('requests.incoming') }}">
+                      <i class="bi bi-inbox me-2" aria-hidden="true"></i>Incoming Requests
+                      {% if pending_incoming %}<span class="badge rounded-pill text-bg-danger ms-auto ps-2" aria-label="{{ pending_incoming }} pending">{{ pending_incoming }}</span>{% endif %}</a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('requests.my_requests') }}"><i class="bi bi-send me-2" aria-hidden="true"></i>My Requests</a></li>
+                  {% endif %}
+                  {% if endpoint_exists('transactions.list_transactions') %}
+                    <li><a class="dropdown-item" href="{{ url_for('transactions.list_transactions') }}"><i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Transaction History</a></li>
+                  {% endif %}
+                  <li><hr class="dropdown-divider"></li>
+                {% endif %}
+                {% if endpoint_exists('dashboard.profile') %}
+                  <li><a class="dropdown-item" href="{{ url_for('dashboard.profile') }}"><i class="bi bi-person me-2" aria-hidden="true"></i>My Profile</a></li>
+                  <li><hr class="dropdown-divider"></li>
+                {% endif %}
+                {% if endpoint_exists('auth.logout') %}
+                  <li>
+                    <form method="post" action="{{ url_for('auth.logout') }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Logout</button>
+                    </form>
+                  </li>
+                {% endif %}
+              </ul>
+            </li>
+          {% else %}
+            {{ nav_link('auth.login', 'Login') }}
+            {% if endpoint_exists('auth.register') %}
+              <li class="nav-item ms-lg-2"><a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Register</a></li>
+            {% endif %}
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" tabindex="-1">
+    {% include "partials/flash.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="ec-footer" aria-labelledby="footer-heading">
+    <h2 id="footer-heading" class="visually-hidden">Site footer</h2>
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <a class="ec-brand mb-3" href="{{ url_for('main.index') }}">
+            <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="38" height="38">
+            <span class="ec-brand-name">Edu<span>Cycle</span></span>
+          </a>
+          <p class="mb-2 fw-semibold text-white">{{ app_tagline }}</p>
+          <p class="mb-0 small">EduCycle connects students who have academic resources they no longer need
+            with students who need them, through selling, lending, exchanging and donating.</p>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h2>Explore</h2>
+          <ul>
+            <li><a href="{{ url_for('main.index') }}">Home</a></li>
+            {% if endpoint_exists('resources.list_resources') %}<li><a href="{{ url_for('resources.list_resources') }}">Explore Resources</a></li>{% endif %}
+            {% if endpoint_exists('main.how_it_works') %}<li><a href="{{ url_for('main.how_it_works') }}">How It Works</a></li>{% else %}<li><a href="{{ url_for('main.index') }}#how-it-works">How It Works</a></li>{% endif %}
+            {% if endpoint_exists('main.about') %}<li><a href="{{ url_for('main.about') }}">About Us</a></li>{% endif %}
+          </ul>
+        </div>
+        <div class="col-6 col-lg-2">
+          {% if endpoint_exists('main.privacy') or endpoint_exists('main.terms') %}
+            <h2>Legal</h2>
+            <ul>
+              {% if endpoint_exists('main.privacy') %}<li><a href="{{ url_for('main.privacy') }}">Privacy Policy</a></li>{% endif %}
+              {% if endpoint_exists('main.terms') %}<li><a href="{{ url_for('main.terms') }}">Terms and Conditions</a></li>{% endif %}
+            </ul>
+          {% endif %}
+        </div>
+        <div class="col-lg-3">
+          <h2>Contact</h2>
+          <ul>
+            {% if config.CONTACT_EMAIL %}<li><i class="bi bi-envelope me-2" aria-hidden="true"></i><a href="mailto:{{ config.CONTACT_EMAIL }}">{{ config.CONTACT_EMAIL }}</a></li>{% endif %}
+            {% if config.CONTACT_PHONE %}<li><i class="bi bi-telephone me-2" aria-hidden="true"></i>{{ config.CONTACT_PHONE }}</li>{% endif %}
+            {% if config.CONTACT_ADDRESS %}<li><i class="bi bi-geo-alt me-2" aria-hidden="true"></i>{{ config.CONTACT_ADDRESS }}</li>{% endif %}
+            {% if not (config.CONTACT_EMAIL or config.CONTACT_PHONE or config.CONTACT_ADDRESS) %}
+              <li class="small">Contact details are configured by the site administrator.</li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+      <div class="ec-footer-bottom d-flex flex-column flex-md-row justify-content-between gap-2">
+        <span>&copy; {{ current_year }} EduCycle. Built for students, by students.</span>
+        <span>Payments are arranged directly between students; EduCycle does not process payments.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Shared confirmation dialog, used by forms with data-confirm -->
+  <div class="modal fade" id="ecConfirmModal" tabindex="-1" aria-labelledby="ecConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header border-0 pb-0">
+          <h2 class="modal-title fs-5" id="ecConfirmTitle">Please confirm</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body"><p class="mb-0" data-confirm-message></p></div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Go back</button>
+          <button type="button" class="btn btn-primary" data-confirm-ok>Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

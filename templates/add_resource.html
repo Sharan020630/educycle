@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}List a Resource{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container">
+    <nav aria-label="Breadcrumb">
+      <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.listings') }}">My Listings</a></li>
+        <li class="breadcrumb-item active" aria-current="page">List a Resource</li>
+      </ol>
+    </nav>
+    <h1 class="h2 mb-1">List a Resource</h1>
+    <p class="ec-muted mb-0">Give a textbook, notes or equipment a second life. It takes about two minutes.</p>
+  </div>
+</section>
+<section class="py-4">
+  <div class="container ec-form-container">
+    {% include "partials/resource_form.html" %}
+  </div>
+</section>
+{% endblock %}

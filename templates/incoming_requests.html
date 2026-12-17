@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "partials/request_macros.html" import status_badge, status_tabs, thumb, request_details, history_list, transaction_link %}
+{% block title %}Incoming Requests{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container">
+    <h1 class="h2 mb-1">Incoming Requests</h1>
+    <p class="ec-muted mb-0">Requests other students have sent for your listings. Accept one to reserve the resource for that student.</p>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container ec-narrow">
+    {{ status_tabs('requests.incoming', status, counts) }}
+
+    {% if requests %}
+      <div class="d-grid gap-3">
+        {% for q in requests %}
+          {% set reserved_elsewhere = q.request_status == 'pending' and q.resource_availability != 'available' %}
+          <article class="ec-card p-3 p-md-4" id="req-{{ q.request_id }}" aria-labelledby="req-{{ q.request_id }}-title">
+            <div class="d-flex gap-3">
+              {{ thumb(q) }}
+              <div class="flex-grow-1 ec-min-w-0">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                  <div class="ec-min-w-0">
+                    <h2 class="h6 fw-bold mb-1" id="req-{{ q.request_id }}-title">
+                      <a href="{{ url_for('resources.resource_detail', resource_id=q.resource_id) }}" class="text-decoration-none">{{ q.resource_title }}</a>
+                    </h2>
+                    <div class="d-flex flex-wrap gap-1 align-items-center">
+                      <span class="ec-badge ec-type-{{ q.request_type }}">{{ q.request_type | label }}</span>
+                      {{ status_badge(q.request_status) }}
+                      <span class="small ec-muted">{{ q.created_at | datetime }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ec-requester mt-3">
+                  <span class="ec-avatar ec-avatar-sm" aria-hidden="true">{{ q.requester_name[:1] | upper }}</span>
+                  <div>
+                    <div class="fw-semibold">{{ q.requester_name }}</div>
+                    <div class="small ec-muted">{{ q.requester_department }} &middot; Semester {{ q.requester_semester }} &middot; {{ q.requester_college }}</div>
+                  </div>
+                </div>
+
+                <div class="mt-2">{{ request_details(q) }}</div>
+
+                {% if q.request_status == 'accepted' %}
+                  <div class="ec-contact mt-3">
+                    <div class="small fw-semibold mb-1"><i class="bi bi-person-lines-fill me-1" aria-hidden="true"></i>Contact {{ q.requester_name.split(' ')[0] }} to arrange the handover</div>
+                    <div class="small"><i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ q.requester_email }}</div>
+                    {% if q.requester_phone %}<div class="small"><i class="bi bi-telephone me-1" aria-hidden="true"></i>{{ q.requester_phone }}</div>{% endif %}
+                    <div class="small ec-muted mt-1">Pickup: {{ q.pickup_location }}. After the handover, both of you confirm it on the transaction page.</div>
+                  </div>
+                {% endif %}
+                {% if q.request_status in ['accepted', 'completed', 'cancelled'] %}{{ transaction_link(txns.get(q.request_id)) }}{% endif %}
+
+                {% if q.request_status == 'pending' %}
+                  {% if reserved_elsewhere %}
+                    <p class="small text-warning-emphasis mt-3 mb-2"><i class="bi bi-lock me-1" aria-hidden="true"></i>
+                      This resource is currently {{ q.resource_availability | label | lower }}, so this request cannot be accepted. You can still reject it.</p>
+                  {% endif %}
+                  <div class="d-flex flex-wrap gap-2 mt-3">
+                    {% if not reserved_elsewhere %}
+                      <form method="post" action="{{ url_for('requests.accept_request', request_id=q.request_id) }}"
+                            data-confirm="Accept {{ q.requester_name }}'s request for &ldquo;{{ q.resource_title }}&rdquo;? The resource will be reserved for them and your contact details will be shared with them."
+                            data-confirm-button="Accept request">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-success btn-sm" data-loading-text="Accepting...">
+                          <i class="bi bi-check2 me-1" aria-hidden="true"></i>Accept</button>
+                      </form>
+                    {% endif %}
+                    <form method="post" action="{{ url_for('requests.reject_request', request_id=q.request_id) }}"
+                          data-confirm="Reject {{ q.requester_name }}'s request for &ldquo;{{ q.resource_title }}&rdquo;?"
+                          data-confirm-button="Reject request" data-confirm-variant="danger">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-outline-danger btn-sm" data-loading-text="Rejecting...">
+                        <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Reject</button>
+                    </form>
+                  </div>
+                {% endif %}
+
+                {{ history_list(history.get(q.request_id), q.request_id) }}
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ec-card ec-empty">
+        <div class="ec-empty-icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
+        {% if status %}
+          <h2 class="h5">No {{ status | label | lower }} requests</h2>
+          <p class="ec-muted mb-3">Nothing in this category right now.</p>
+          <a href="{{ url_for('requests.incoming') }}" class="btn btn-outline-primary">Show all requests</a>
+        {% else %}
+          <h2 class="h5">No requests yet</h2>
+          <p class="ec-muted mb-3">When students request your listings, their requests appear here.</p>
+          <a href="{{ url_for('dashboard.listings') }}" class="btn btn-outline-primary">View my listings</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

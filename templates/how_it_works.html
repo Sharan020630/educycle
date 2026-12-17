@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}How It Works{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container">
+    <h1 class="h2 mb-1">How EduCycle Works</h1>
+    <p class="ec-muted mb-0">From an idle bookshelf to a fellow student's desk in four steps.</p>
+  </div>
+</section>
+
+<section class="ec-section pt-4">
+  <div class="container">
+    <div class="row g-4 row-cols-1 row-cols-md-2 row-cols-lg-4 mb-5">
+      {% for title, text, icon in [
+           ('Register as a student', 'Sign up with your name, college, department, semester and student ID. Other students see your name and college, never your password.', 'person-plus'),
+           ('List or discover resources', 'List what you no longer need with a photo and condition, or search and filter the Explore page for what you need.', 'search'),
+           ('Connect with students', 'Send a request to buy, borrow, exchange or receive a donation. The owner reviews it and accepts or declines.', 'chat-dots'),
+           ('Complete the transaction', 'Meet at the agreed pickup location, hand over the resource, and both of you confirm completion on EduCycle.', 'check2-circle')] %}
+        <div class="col">
+          <div class="ec-card p-4 h-100">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <span class="ec-step-number">{{ loop.index }}</span>
+              <i class="bi bi-{{ icon }} fs-3 text-primary" aria-hidden="true"></i>
+            </div>
+            <h2 class="h6 fw-bold">{{ title }}</h2>
+            <p class="ec-muted small mb-0">{{ text }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <h2 class="ec-section-title text-center mb-4">Four ways to share</h2>
+    <div class="row g-4 row-cols-1 row-cols-md-2">
+      {% for kind, title, icon, steps in [
+           ('sell', 'Sell', 'tag', ['The buyer sends a purchase request.', 'You review it and accept or decline.', 'You meet, the buyer pays you directly, and you hand over the item.', 'Both of you confirm the sale is complete.']),
+           ('borrow', 'Borrow', 'arrow-repeat', ['The borrower requests the item for your stated duration.', 'You approve or decline; the return date is recorded.', 'The borrower uses it and returns it by the due date.', 'Both of you confirm the return.']),
+           ('exchange', 'Exchange', 'arrow-left-right', ['The student describes what they offer in exchange.', 'You review the offer and accept or decline.', 'You meet and swap the items.', 'Both of you confirm the exchange.']),
+           ('donate', 'Donate', 'gift', ['A student requests your donated item.', 'You approve the request you prefer.', 'You agree on collection details.', 'The donation is marked complete.'])] %}
+        <div class="col">
+          <div class="ec-card p-4 h-100">
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <span class="ec-badge ec-type-{{ kind }} fs-6"><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ title }}</span>
+            </div>
+            <ol class="ec-steps mb-0">
+              {% for step in steps %}<li>{{ step }}</li>{% endfor %}
+            </ol>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="row justify-content-center mt-5">
+      <div class="col-lg-8">
+        <h2 class="ec-section-title text-center mb-4">Frequently asked questions</h2>
+        <div class="accordion" id="faq">
+          {% for q, a in [
+               ('Does EduCycle handle payments?', 'No. EduCycle does not process or verify payments. For items you sell, you and the buyer agree on payment (cash or UPI) when you meet. Never pay before you have seen the item.'),
+               ('Is my phone number visible to everyone?', 'No. Your name, department and college are shown on your listings. Contact details are shared only with the student whose request you accept.'),
+               ('Can I request my own listing?', 'No. EduCycle recognises your own listings and does not let you request them.'),
+               ('What can I list?', 'Textbooks, notes and study materials, lab equipment, stationery, electronics and other academic items. Items that break the Terms and Conditions, such as leaked exam papers or hazardous chemicals, are not allowed.'),
+               ('What happens if I delete a listing?', 'If nobody has requested it, it is deleted completely. If it has a request history, it is hidden from everyone but the history is kept for the students involved.'),
+               ('Where should we meet?', 'Choose a public place on campus, such as the library entrance or the canteen, during the day.')] %}
+            <div class="accordion-item">
+              <h3 class="accordion-header">
+                <button class="accordion-button{{ ' collapsed' if not loop.first }}" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#faq-{{ loop.index }}" aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="faq-{{ loop.index }}">{{ q }}</button>
+              </h3>
+              <div id="faq-{{ loop.index }}" class="accordion-collapse collapse{{ ' show' if loop.first }}" data-bs-parent="#faq">
+                <div class="accordion-body ec-muted">{{ a }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mt-5 d-flex flex-wrap justify-content-center gap-2">
+      <a href="{{ url_for('resources.list_resources') }}" class="btn btn-primary btn-lg">Explore Resources</a>
+      {% if not current_user %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-success btn-lg">Create your account</a>
+      {% elif current_user.role == 'student' %}
+        <a href="{{ url_for('resources.add_resource') }}" class="btn btn-success btn-lg">List a Resource</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

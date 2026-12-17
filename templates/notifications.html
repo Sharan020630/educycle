@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+{% set type_icons = {
+     'request_new': 'inbox', 'request_accepted': 'check-circle', 'request_rejected': 'x-circle',
+     'request_cancelled': 'slash-circle', 'transaction_confirmed': 'hourglass-split', 'return_marked': 'arrow-return-left',
+     'transaction_completed': 'patch-check', 'transaction_cancelled': 'x-octagon', 'return_reminder': 'alarm',
+     'account': 'person', 'system': 'info-circle'} %}
+<section class="ec-page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <h1 class="h2 mb-1">Notifications</h1>
+      <p class="ec-muted mb-0">{{ unread_total }} unread</p>
+    </div>
+    {% if unread_total %}
+      <form method="post" action="{{ url_for('notifications.mark_all_read') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-primary" data-loading-text="Updating...">
+          <i class="bi bi-check2-all me-2" aria-hidden="true"></i>Mark all as read</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container ec-narrow">
+    <nav aria-label="Filter notifications" class="mb-3">
+      <ul class="nav nav-pills ec-status-tabs">
+        <li class="nav-item"><a class="nav-link{{ ' active' if not unread_only }}" href="{{ url_for('notifications.list_notifications') }}"
+            {% if not unread_only %}aria-current="page"{% endif %}>All</a></li>
+        <li class="nav-item"><a class="nav-link{{ ' active' if unread_only }}" href="{{ url_for('notifications.list_notifications', filter='unread') }}"
+            {% if unread_only %}aria-current="page"{% endif %}>Unread <span class="ec-count">{{ unread_total }}</span></a></li>
+      </ul>
+    </nav>
+
+    {% if notifications %}
+      <ul class="ec-card ec-notifications">
+        {% for n in notifications %}
+          <li class="{{ 'unread' if not n.is_read }}">
+            <span class="ec-activity-icon" aria-hidden="true"><i class="bi bi-{{ type_icons.get(n.notification_type, 'bell') }}"></i></span>
+            <div class="flex-grow-1 ec-min-w-0">
+              <p class="mb-1">{% if not n.is_read %}<span class="visually-hidden">Unread: </span>{% endif %}{{ n.message }}</p>
+              <span class="small ec-muted">{{ n.created_at | datetime }}</span>
+            </div>
+            <div class="d-flex flex-wrap gap-1 justify-content-end">
+              <form method="post" action="{{ url_for('notifications.mark_read', notification_id=n.notification_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="open" value="1">
+                <button type="submit" class="btn btn-sm btn-primary">Open</button>
+              </form>
+              {% if not n.is_read %}
+                <form method="post" action="{{ url_for('notifications.mark_read', notification_id=n.notification_id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-light-primary" aria-label="Mark as read">
+                    <i class="bi bi-check2" aria-hidden="true"></i></button>
+                </form>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="ec-card ec-empty">
+        <div class="ec-empty-icon"><i class="bi bi-bell" aria-hidden="true"></i></div>
+        <h2 class="h5">{{ 'No unread notifications' if unread_only else 'No notifications yet' }}</h2>
+        <p class="ec-muted mb-0">You will be notified here about requests and transactions.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

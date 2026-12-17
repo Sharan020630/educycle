@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" role="img" aria-labelledby="hero-title">
+  <title id="hero-title">Academic resources moving between students in a reuse cycle</title>
+  <!-- soft backdrop -->
+  <circle cx="240" cy="200" r="170" fill="#EEF2FF"/>
+  <circle cx="240" cy="200" r="128" fill="none" stroke="#22C55E" stroke-width="6" stroke-dasharray="14 12" stroke-linecap="round" opacity=".55"/>
+
+  <!-- reuse arrows on the ring -->
+  <path d="M352 132l16-4-2 17" fill="none" stroke="#16A34A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M128 268l-16 4 2-17" fill="none" stroke="#16A34A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- stack of textbooks -->
+  <g transform="translate(150 196)">
+    <rect x="0" y="62" width="180" height="30" rx="5" fill="#1E3A8A"/>
+    <rect x="8" y="70" width="164" height="4" rx="2" fill="#93C5FD"/>
+    <rect x="14" y="32" width="160" height="30" rx="5" fill="#22C55E"/>
+    <rect x="22" y="40" width="144" height="4" rx="2" fill="#DCFCE7"/>
+    <rect x="4" y="2" width="168" height="30" rx="5" fill="#3B82F6"/>
+    <rect x="12" y="10" width="152" height="4" rx="2" fill="#DBEAFE"/>
+  </g>
+
+  <!-- open notebook -->
+  <g transform="translate(176 96)">
+    <path d="M0 14c22-9 44-7 64 6v74c-20-13-42-15-64-6z" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M128 14c-22-9-44-7-64 6v74c20-13 42-15 64-6z" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M14 34c12-4 24-3 36 2M14 50c12-4 24-3 36 2M78 36c12-5 24-6 36-2M78 52c12-5 24-6 36-2" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- lab flask -->
+  <g transform="translate(330 196)">
+    <path d="M18 0h28M24 0v26L4 70a8 8 0 0 0 7 11h42a8 8 0 0 0 7-11L40 26V0" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M12 58h40l7 13a5 5 0 0 1-4.5 7H9.5A5 5 0 0 1 5 71z" fill="#22C55E" opacity=".85"/>
+  </g>
+
+  <!-- calculator -->
+  <g transform="translate(86 150)">
+    <rect width="56" height="76" rx="8" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="4"/>
+    <rect x="10" y="10" width="36" height="16" rx="3" fill="#DBEAFE"/>
+    <g fill="#1E3A8A">
+      <circle cx="16" cy="40" r="4"/><circle cx="28" cy="40" r="4"/><circle cx="40" cy="40" r="4"/>
+      <circle cx="16" cy="54" r="4"/><circle cx="28" cy="54" r="4"/><circle cx="40" cy="54" r="4" fill="#22C55E"/>
+    </g>
+  </g>
+</svg>

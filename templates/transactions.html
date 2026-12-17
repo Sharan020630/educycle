@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Transaction History{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container">
+    <h1 class="h2 mb-1">Transaction History</h1>
+    <p class="ec-muted mb-0">Every accepted request becomes a transaction. Both students confirm when it is done.</p>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container ec-narrow">
+    {% set total = counts.active + counts.completed + counts.cancelled %}
+    <nav aria-label="Filter by status" class="mb-3 ec-tabs-scroll">
+      <ul class="nav nav-pills ec-status-tabs flex-nowrap">
+        {% for value, text, n in [(None, 'All', total), ('active', 'Active', counts.active),
+                                  ('completed', 'Completed', counts.completed), ('cancelled', 'Cancelled', counts.cancelled)] %}
+          <li class="nav-item">
+            <a class="nav-link{{ ' active' if status == value }}" href="{{ url_for('transactions.list_transactions', status=value) if value else url_for('transactions.list_transactions') }}"
+               {% if status == value %}aria-current="page"{% endif %}>{{ text }} <span class="ec-count">{{ n }}</span></a>
+          </li>
+        {% endfor %}
+      </ul>
+    </nav>
+
+    {% if transactions %}
+      <div class="ec-card">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0 ec-table">
+            <caption class="visually-hidden">Your transactions</caption>
+            <thead>
+              <tr>
+                <th scope="col">Resource</th>
+                <th scope="col">Type</th>
+                <th scope="col">With</th>
+                <th scope="col">Date</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="text-end"><span class="visually-hidden">Details</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in transactions %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-3">
+                      {% if t.resource_image %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ t.resource_image) }}" alt="" class="ec-thumb" loading="lazy">
+                      {% else %}
+                        <span class="ec-thumb ec-thumb-placeholder" aria-hidden="true"><i class="bi bi-{{ t.category_icon }}"></i></span>
+                      {% endif %}
+                      <span class="fw-semibold">{{ t.resource_title }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="ec-badge ec-type-{{ t.transaction_type }}">{{ t.transaction_type | label }}</span>
+                    <div class="small ec-muted mt-1">{{ 'You own it' if t.my_role == 'owner' else 'You requested it' }}</div>
+                  </td>
+                  <td>{{ t.other_name }}</td>
+                  <td class="small text-nowrap">{{ t.created_at | date }}</td>
+                  <td><span class="ec-badge bg-{{ t.transaction_status | status_class }}-subtle text-{{ t.transaction_status | status_class }}-emphasis">{{ t.transaction_status | label }}</span></td>
+                  <td class="text-end">
+                    <a href="{{ url_for('transactions.transaction_detail', transaction_id=t.transaction_id) }}" class="btn btn-sm btn-light-primary text-nowrap">
+                      Details<span class="visually-hidden"> for {{ t.resource_title }}</span></a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <div class="ec-card ec-empty">
+        <div class="ec-empty-icon"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></div>
+        {% if status %}
+          <h2 class="h5">No {{ status }} transactions</h2>
+          <p class="ec-muted mb-3">Nothing in this category right now.</p>
+          <a href="{{ url_for('transactions.list_transactions') }}" class="btn btn-outline-primary">Show all transactions</a>
+        {% else %}
+          <h2 class="h5">No transactions yet</h2>
+          <p class="ec-muted mb-3">A transaction starts when an owner accepts a request: yours or one for your listing.</p>
+          <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a href="{{ url_for('resources.list_resources') }}" class="btn btn-primary">Explore Resources</a>
+            <a href="{{ url_for('requests.incoming') }}" class="btn btn-outline-primary">Incoming Requests</a>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

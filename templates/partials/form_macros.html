@@ -1,0 +1,62 @@
+{#
+  Form field macros.
+  - `error` is the server-side message for the field (adds .is-invalid).
+  - `hint` is the message shown when browser validation fails.
+  - aria-describedby links help and error text to the input for screen readers.
+#}
+
+{% macro input(name, label, type="text", value="", error=None, hint=None, help=None,
+               required=True, autocomplete=None, attrs={}, toggle_password=False) -%}
+  {% set help_id = name ~ "-help" %}
+  {% set err_id = name ~ "-error" %}
+  <div class="mb-3">
+    <label for="{{ name }}" class="form-label{{ ' required' if required }}">{{ label }}</label>
+    {% if toggle_password %}<div class="input-group has-validation">{% endif %}
+    <input type="{{ type }}" id="{{ name }}" name="{{ name }}"
+           class="form-control{{ ' is-invalid' if error }}"
+           {% if type != "password" %}value="{{ value or '' }}"{% endif %}
+           {% if required %}required{% endif %}
+           {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+           {% for key, val in attrs.items() %}{{ key }}="{{ val }}" {% endfor %}
+           aria-describedby="{{ (help_id ~ ' ') if help }}{{ err_id }}"
+           {% if error %}aria-invalid="true"{% endif %}>
+    {% if toggle_password %}
+      <button class="btn btn-outline-secondary ec-pw-toggle" type="button" data-toggle-password="#{{ name }}"
+              aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+    {% endif %}
+    <div class="invalid-feedback" id="{{ err_id }}">{{ error or hint or ("Please enter your " ~ label|lower ~ ".") }}</div>
+    {% if toggle_password %}</div>{% endif %}
+    {% if help %}<div class="form-text" id="{{ help_id }}">{{ help }}</div>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro textarea(name, label, value="", error=None, hint=None, help=None, required=True, rows=4, attrs={}) -%}
+  {% set help_id = name ~ "-help" %}
+  {% set err_id = name ~ "-error" %}
+  <div class="mb-3">
+    <label for="{{ name }}" class="form-label{{ ' required' if required }}">{{ label }}</label>
+    <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}"
+              class="form-control{{ ' is-invalid' if error }}"
+              {% if required %}required{% endif %}
+              {% for key, val in attrs.items() %}{{ key }}="{{ val }}" {% endfor %}
+              aria-describedby="{{ (help_id ~ ' ') if help }}{{ err_id }}"
+              {% if error %}aria-invalid="true"{% endif %}>{{ value or '' }}</textarea>
+    <div class="invalid-feedback" id="{{ err_id }}">{{ error or hint or ("Please enter " ~ label|lower ~ ".") }}</div>
+    {% if help %}<div class="form-text" id="{{ help_id }}">{{ help }}</div>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro select(name, label, options, value="", error=None, hint=None, required=True, placeholder="Select...") -%}
+  {% set err_id = name ~ "-error" %}
+  <div class="mb-3">
+    <label for="{{ name }}" class="form-label{{ ' required' if required }}">{{ label }}</label>
+    <select id="{{ name }}" name="{{ name }}" class="form-select{{ ' is-invalid' if error }}"
+            {% if required %}required{% endif %} aria-describedby="{{ err_id }}" {% if error %}aria-invalid="true"{% endif %}>
+      <option value="" {% if not value %}selected{% endif %} disabled>{{ placeholder }}</option>
+      {% for opt_value, opt_label in options %}
+        <option value="{{ opt_value }}" {% if value|string == opt_value|string %}selected{% endif %}>{{ opt_label }}</option>
+      {% endfor %}
+    </select>
+    <div class="invalid-feedback" id="{{ err_id }}">{{ error or hint or ("Please select " ~ label|lower ~ ".") }}</div>
+  </div>
+{%- endmacro %}

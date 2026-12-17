@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container">
+    <h1 class="h2 mb-1">Privacy Policy</h1>
+    <p class="ec-muted mb-0">How EduCycle collects, uses and protects your information.</p>
+  </div>
+</section>
+
+<section class="ec-section pt-4">
+  <div class="container">
+    <div class="row justify-content-center">
+      <article class="col-lg-8 ec-card p-4 p-md-5 ec-prose">
+        <h2>1. Information we collect</h2>
+        <ul>
+          <li><strong>Account details</strong> you enter when registering: full name, email address, student ID / USN,
+            college, department, semester and phone number.</li>
+          <li><strong>Your password</strong>, stored only as a one-way cryptographic hash. Nobody, including administrators,
+            can read your password.</li>
+          <li><strong>Listings</strong> you create: titles, descriptions, photos, condition, pickup location and related details.</li>
+          <li><strong>Activity</strong> on the platform: requests, transactions, notifications and the time of your last login.</li>
+        </ul>
+
+        <h2>2. How your information is shown to others</h2>
+        <ul>
+          <li>On your listings, other users see your <strong>name, department and college</strong>.</li>
+          <li>Your <strong>email address and phone number are not shown publicly</strong>. When an owner accepts a
+            request, the owner and the requesting student can each see the other's email and phone number, so they
+            can arrange the handover. Before acceptance, an owner sees only the requester's name, department,
+            semester and college.</li>
+          <li>Photos you upload are publicly visible on your listing. Location data (EXIF metadata) is removed from
+            photos automatically when they are uploaded.</li>
+        </ul>
+
+        <h2>3. How we use your information</h2>
+        <ul>
+          <li>To let you log in, list resources, send and receive requests, and record transactions.</li>
+          <li>To send you in-app notifications about your requests and transactions.</li>
+          <li>To keep the platform safe, for example to investigate reported listings or misuse.</li>
+        </ul>
+        <p>EduCycle does not sell your information or use it for advertising.</p>
+
+        <h2>4. Cookies</h2>
+        <p>EduCycle uses a single essential session cookie to keep you logged in. It is protected against access by
+          scripts and against use from other websites. If you tick &ldquo;Remember me&rdquo;, it lasts 30 days;
+          otherwise it ends when you close your browser. No tracking or advertising cookies are used.</p>
+
+        <h2>5. Security</h2>
+        <p>Passwords are hashed, every form is protected against cross-site request forgery, and database access uses
+          parameterised queries. No system is perfectly secure, so please use a password you do not use anywhere else.</p>
+
+        <h2>6. Keeping and deleting data</h2>
+        <p>Your account and listings are kept while your account exists. Listings with a request history are hidden
+          rather than erased when you delete them, so the other student keeps an accurate record. To have your account
+          closed, contact the EduCycle administrator for your campus.</p>
+
+        <h2>7. Changes</h2>
+        <p class="mb-0">If this policy changes, the updated version will be published on this page.</p>
+      </article>
+    </div>
+  </div>
+</section>
+{% endblock %}

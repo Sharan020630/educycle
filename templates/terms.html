@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Terms and Conditions{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container">
+    <h1 class="h2 mb-1">Terms and Conditions</h1>
+    <p class="ec-muted mb-0">The rules that keep EduCycle fair and safe for every student.</p>
+  </div>
+</section>
+
+<section class="ec-section pt-4">
+  <div class="container">
+    <div class="row justify-content-center">
+      <article class="col-lg-8 ec-card p-4 p-md-5 ec-prose">
+        <h2>1. Who can use EduCycle</h2>
+        <p>EduCycle is for students. You must register with accurate details, including your real name and your own
+          student ID, and keep your password private. You are responsible for activity on your account.</p>
+
+        <h2>2. Listing resources</h2>
+        <ul>
+          <li>Only list academic resources that you own and are entitled to sell, lend, exchange or give away.</li>
+          <li>Describe the condition honestly and use photos of the actual item.</li>
+          <li>Keep your listings up to date. Mark an item unavailable or delete it when it is no longer on offer.</li>
+        </ul>
+
+        <h2>3. Items that are not allowed</h2>
+        <ul>
+          <li>Leaked, stolen or unauthorised examination papers, and completed assignments meant to be submitted as someone else's work.</li>
+          <li>Pirated or illegally copied books and software.</li>
+          <li>Hazardous chemicals, weapons, drugs, alcohol or anything illegal.</li>
+          <li>Items unrelated to studies, offensive content, or misleading listings.</li>
+        </ul>
+
+        <h2>4. Requests and transactions</h2>
+        <ul>
+          <li>Transactions take place directly between students. EduCycle is not a party to them.</li>
+          <li><strong>EduCycle does not process, hold or verify payments.</strong> Agree on payment with the other student
+            and pay only when you receive the item.</li>
+          <li>Borrowers must return items on time and in the same condition; owners must confirm returns promptly.</li>
+          <li>Confirm completion on EduCycle only when the handover has actually happened.</li>
+        </ul>
+
+        <h2>5. Safety</h2>
+        <p>Meet in public places on campus during the day. Never share your password. Report anything suspicious to an administrator.</p>
+
+        <h2>6. Moderation</h2>
+        <p>Administrators may deactivate listings that break these terms and may suspend accounts involved in misuse,
+          fraud or repeated violations. Suspended users cannot log in.</p>
+
+        <h2>7. Limitation of responsibility</h2>
+        <p>EduCycle provides the platform as it is. It does not guarantee the quality, safety or legality of listed items
+          or the conduct of users, and is not responsible for losses arising from transactions between students.</p>
+
+        <h2>8. Changes</h2>
+        <p class="mb-0">These terms may be updated. Continuing to use EduCycle after an update means you accept the
+          updated terms. See also the <a href="{{ url_for('main.privacy') }}">Privacy Policy</a>.</p>
+      </article>
+    </div>
+  </div>
+</section>
+{% endblock %}

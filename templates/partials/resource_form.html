@@ -1,0 +1,178 @@
+{#
+  Shared add/edit listing form.
+  Context: form (dict of strings), errors, mode ('add'|'edit'), resource (edit only),
+           categories, condition_labels, type_labels, contact_labels,
+           min_return_date, max_return_date, max_borrow_days
+#}
+{% from "partials/form_macros.html" import input, textarea, select %}
+{% set type_icons = {'sell': 'tag', 'borrow': 'arrow-repeat', 'exchange': 'arrow-left-right', 'donate': 'gift'} %}
+{% set type_help = {
+     'sell': 'Sell it for a fair price',
+     'borrow': 'Lend it for a fixed period',
+     'exchange': 'Swap it for something you need',
+     'donate': 'Give it away for free'} %}
+{% set system_locked = mode == 'edit' and resource and resource.availability_status in ['reserved', 'lent'] %}
+{% set action = url_for('resources.add_resource') if mode == 'add'
+                else url_for('resources.edit_resource', resource_id=resource.resource_id) %}
+
+<form method="post" action="{{ action }}" enctype="multipart/form-data" class="needs-validation" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  {# ------------------------------------------------ sharing type #}
+  <div class="ec-card p-4 mb-4">
+    <h2 class="ec-form-section mt-0">How do you want to share it?</h2>
+    <fieldset aria-describedby="transaction_type-error">
+      <legend class="visually-hidden">Sharing type</legend>
+      <div class="row g-3 row-cols-2 row-cols-md-4">
+        {% for value, text in type_labels.items() %}
+          <div class="col">
+            <input type="radio" class="btn-check" name="transaction_type" id="type-{{ value }}" value="{{ value }}"
+                   autocomplete="off" required {% if form.transaction_type == value %}checked{% endif %}>
+            <label class="ec-type-option" for="type-{{ value }}">
+              <i class="bi bi-{{ type_icons[value] }}" aria-hidden="true"></i>
+              <span class="fw-semibold">{{ text }}</span>
+              <span class="small ec-muted">{{ type_help[value] }}</span>
+            </label>
+          </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% if errors.transaction_type %}
+      <div class="text-danger small mt-2" id="transaction_type-error">{{ errors.transaction_type }}</div>
+    {% endif %}
+
+    {# -- type-specific fields (shown by main.js for the selected type) -- #}
+    <div class="mt-4" data-show-when="transaction_type:sell">
+      <div class="row">
+        <div class="col-md-6">
+          {{ input("price", "Selling price (₹)", type="number", value=form.price, error=errors.price,
+                   help="Between ₹1 and ₹1,00,000. Payment is arranged directly with the buyer.",
+                   attrs={"min": 1, "max": 100000, "step": "0.01", "inputmode": "decimal"},
+                   hint="Enter a price between 1 and 100000.") }}
+        </div>
+      </div>
+    </div>
+    <div class="mt-4" data-show-when="transaction_type:borrow">
+      <div class="row">
+        <div class="col-md-6">
+          {{ input("borrowing_duration", "Borrowing duration (days)", type="number", value=form.borrowing_duration,
+                   error=errors.borrowing_duration, help="How long a borrower may keep it, e.g. 30 for a month.",
+                   attrs={"min": 1, "max": max_borrow_days, "step": 1, "inputmode": "numeric"},
+                   hint="Enter a number of days between 1 and " ~ max_borrow_days ~ ".") }}
+        </div>
+        <div class="col-md-6">
+          {{ input("expected_return_date", "Latest return date", type="date", value=form.expected_return_date,
+                   error=errors.expected_return_date, required=False,
+                   help="Optional. If set, the item must be back by this date (e.g. before your exams).",
+                   attrs={"min": min_return_date, "max": max_return_date},
+                   hint="Choose a date within the next year.") }}
+        </div>
+      </div>
+    </div>
+    <div class="mt-4" data-show-when="transaction_type:exchange">
+      {{ input("exchange_requirement", "Item wanted in exchange", value=form.exchange_requirement,
+               error=errors.exchange_requirement, help="e.g. 'Data Structures textbook (any edition)'",
+               attrs={"maxlength": 255, "minlength": 3}) }}
+      {{ textarea("exchange_details", "Additional exchange details", value=form.exchange_details,
+                  error=errors.exchange_details, required=False, rows=3, attrs={"maxlength": 2000}) }}
+    </div>
+    <div class="mt-4" data-show-when="transaction_type:donate">
+      {{ input("donation_availability", "Donation availability", value=form.donation_availability,
+               error=errors.donation_availability, help="When it can be collected, e.g. 'Weekdays after 3 pm until 20 Dec'",
+               attrs={"maxlength": 150, "minlength": 3}) }}
+      {{ textarea("collection_details", "Collection details", value=form.collection_details,
+                  error=errors.collection_details, required=False, rows=3, attrs={"maxlength": 2000},
+                  help="Optional, e.g. 'Message me first; collect from hostel block C reception'.") }}
+    </div>
+  </div>
+
+  {# ------------------------------------------------ main details #}
+  <div class="ec-card p-4 mb-4">
+    <h2 class="ec-form-section mt-0">Resource details</h2>
+    {{ input("title", "Title", value=form.title, error=errors.title,
+             help="Be specific, e.g. 'Engineering Mathematics Vol. 2 - B.S. Grewal, 44th edition'",
+             attrs={"maxlength": 150, "minlength": 3}, hint="Enter a title (3-150 characters).") }}
+    <div class="row">
+      <div class="col-md-6">
+        {{ select("category_id", "Category", category_options, value=form.category_id, error=errors.category_id,
+                  placeholder="Select a category") }}
+      </div>
+      <div class="col-md-6">
+        {{ select("resource_condition", "Condition", condition_labels.items() | list, value=form.resource_condition,
+                  error=errors.resource_condition, placeholder="Select condition") }}
+      </div>
+    </div>
+    {{ textarea("description", "Description", value=form.description, error=errors.description, rows=5,
+                help="Edition, author, what is included, any marks or damage. 10-5000 characters.",
+                attrs={"maxlength": 5000, "minlength": 10}, hint="Enter a description of at least 10 characters.") }}
+  </div>
+
+  {# ------------------------------------------------ photo #}
+  <div class="ec-card p-4 mb-4">
+    <h2 class="ec-form-section mt-0">Photo</h2>
+    <div class="row g-3 align-items-start">
+      <div class="col-md-4">
+        {% set current = resource.image_path if mode == 'edit' and resource else None %}
+        <img id="image-preview" class="ec-upload-preview"
+             src="{{ url_for('static', filename='uploads/' ~ current) if current else '' }}"
+             alt="Selected photo preview" {% if not current %}hidden{% endif %}>
+        {% if not current %}
+          <div class="ec-upload-placeholder" aria-hidden="true"><i class="bi bi-image"></i></div>
+        {% endif %}
+      </div>
+      <div class="col-md-8">
+        <label for="image" class="form-label">{{ 'Replace photo' if current else 'Upload a photo' }}</label>
+        <input type="file" id="image" name="image" class="form-control{{ ' is-invalid' if errors.image }}"
+               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+               data-image-preview="#image-preview" data-max-bytes="5242880"
+               aria-describedby="image-help image-error" {% if errors.image %}aria-invalid="true"{% endif %}>
+        <div class="invalid-feedback" id="image-error">{{ errors.image or 'The image must be a JPG, PNG or WebP file of 5 MB or less.' }}</div>
+        <div class="form-text" id="image-help">Optional. JPG, PNG or WebP, up to 5 MB. Location data (EXIF) is removed automatically.</div>
+        {% if current %}
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" id="remove_image" name="remove_image" value="1">
+            <label class="form-check-label" for="remove_image">Remove the current photo</label>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ------------------------------------------------ logistics #}
+  <div class="ec-card p-4 mb-4">
+    <h2 class="ec-form-section mt-0">Pickup and availability</h2>
+    <div class="row">
+      <div class="col-md-6">
+        {{ input("pickup_location", "Pickup location or campus", value=form.pickup_location, error=errors.pickup_location,
+                 help="e.g. 'Main campus library entrance'", attrs={"maxlength": 150, "minlength": 3}) }}
+      </div>
+      <div class="col-md-6">
+        {{ select("contact_preference", "Contact preference", contact_labels.items() | list,
+                  value=form.contact_preference, error=errors.contact_preference, placeholder="Select") }}
+      </div>
+      <div class="col-md-6">
+        {% if system_locked %}
+          <div class="mb-3">
+            <span class="form-label d-block">Availability</span>
+            <span class="ec-badge bg-{{ resource.availability_status | status_class }}-subtle text-{{ resource.availability_status | status_class }}-emphasis">{{ resource.availability_status | label }}</span>
+            <div class="form-text">Set automatically while a request for this item is in progress.</div>
+            <input type="hidden" name="availability_status" value="available">
+          </div>
+        {% else %}
+          {{ select("availability_status", "Availability",
+                    [('available', 'Available - students can request it'), ('unavailable', 'Unavailable - hide from Explore')],
+                    value=form.availability_status, error=errors.availability_status, placeholder="Select") }}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 justify-content-end">
+    <a href="{{ url_for('dashboard.listings') if mode == 'edit' else url_for('resources.list_resources') }}"
+       class="btn btn-outline-secondary">Cancel</a>
+    <button type="submit" class="btn btn-success btn-lg" data-loading-text="Saving...">
+      <i class="bi bi-{{ 'check2' if mode == 'edit' else 'plus-circle' }} me-2" aria-hidden="true"></i>
+      {{ 'Save changes' if mode == 'edit' else 'Publish listing' }}
+    </button>
+  </div>
+</form>

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Student Academic Resource Sharing{% endblock %}
+
+{% block content %}
+{# ---------------------------------------------------------------- Hero #}
+<section class="ec-hero" aria-labelledby="hero-heading">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="ec-eyebrow mb-3"><i class="bi bi-recycle" aria-hidden="true"></i>{{ app_tagline }}</span>
+        <h1 id="hero-heading" class="mb-3">Your Resources Deserve a <span class="accent">Second Life.</span></h1>
+        <p class="lead mb-4">Discover, share, exchange and reuse academic resources with fellow students.
+          Make learning more affordable and sustainable with EduCycle.</p>
+        <div class="d-flex flex-wrap gap-2 ec-hero-actions">
+          {% if endpoint_exists('resources.list_resources') %}
+            <a href="{{ url_for('resources.list_resources') }}" class="btn btn-primary btn-lg">
+              <i class="bi bi-search me-2" aria-hidden="true"></i>Explore Resources</a>
+          {% endif %}
+          {% if endpoint_exists('resources.add_resource') %}
+            <a href="{{ url_for('resources.add_resource') }}" class="btn btn-success btn-lg">
+              <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>List a Resource</a>
+          {% endif %}
+          <a href="#how-it-works" class="btn btn-light-primary btn-lg">How it works</a>
+        </div>
+      </div>
+      <div class="col-lg-6 text-center">
+        <img src="{{ url_for('static', filename='img/hero.svg') }}" class="ec-hero-visual"
+             alt="Illustration of textbooks, notes and lab equipment circulating between students" width="480" height="400">
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ----------------------------------------------------------- Statistics #}
+<section class="py-4" aria-label="Platform statistics">
+  <div class="container">
+    <div class="ec-card">
+      <div class="row g-0 row-cols-2 row-cols-md-4">
+        {% for value, text, icon in [
+             (stats.students, 'Registered students', 'people'),
+             (stats.resources_listed, 'Resources listed', 'collection'),
+             (stats.transactions_completed, 'Successful transactions', 'check2-circle'),
+             (stats.resources_reused, 'Resources reused', 'recycle')] %}
+          <div class="col ec-stat">
+            <div class="ec-stat-value">{{ '{:,}'.format(value) }}</div>
+            <div class="ec-stat-label"><i class="bi bi-{{ icon }} me-1" aria-hidden="true"></i>{{ text }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% if stats.students == 0 %}
+      <p class="text-center ec-muted small mt-2 mb-0">These numbers are live from the EduCycle database. Be one of the first to join.</p>
+    {% endif %}
+  </div>
+</section>
+
+{# --------------------------------------------------------- How it works #}
+<section id="how-it-works" class="ec-section" aria-labelledby="how-heading">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 id="how-heading" class="ec-section-title">How It Works</h2>
+      <p class="ec-section-sub">Four simple steps from an idle bookshelf to a fellow student's desk.</p>
+    </div>
+    <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+      {% for title, text, icon in [
+           ('Register as a student', 'Create a free account with your college details so other students know who they are dealing with.', 'person-plus'),
+           ('List or discover resources', 'Post books, notes or equipment you no longer need, or search for what you need this semester.', 'search'),
+           ('Connect with students', 'Send a request to buy, borrow, exchange or receive a donation. The owner accepts or declines.', 'chat-dots'),
+           ('Complete the transaction', 'Meet on campus, hand over the resource and both confirm completion in EduCycle.', 'check2-circle')] %}
+        <div class="col">
+          <div class="ec-card p-4 h-100">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <span class="ec-step-number">{{ loop.index }}</span>
+              <i class="bi bi-{{ icon }} fs-3 text-primary" aria-hidden="true"></i>
+            </div>
+            <h3 class="h6 fw-bold">{{ title }}</h3>
+            <p class="ec-muted mb-0 small">{{ text }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ----------------------------------------------------------- Categories #}
+<section class="ec-section ec-section-alt" aria-labelledby="categories-heading">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 id="categories-heading" class="ec-section-title">Browse by Category</h2>
+      <p class="ec-section-sub">Everything a student needs, shared by students who no longer need it.</p>
+    </div>
+    {% if categories %}
+      <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-lg-3">
+        {% for c in categories %}
+          <div class="col">
+            {% set browsable = endpoint_exists('resources.list_resources') %}
+            <{{ 'a' if browsable else 'div' }} class="ec-card ec-card-hover ec-category"
+              {% if browsable %}href="{{ url_for('resources.list_resources', category=c.category_id) }}"{% endif %}>
+              <span class="ec-icon-tile"><i class="bi bi-{{ c.icon }}" aria-hidden="true"></i></span>
+              <div>
+                <h3>{{ c.category_name }}</h3>
+                <p class="ec-muted small mb-0">{{ c.description }}</p>
+                <p class="small fw-semibold text-success mb-0 mt-1">
+                  {{ c.listing_count }} available listing{{ '' if c.listing_count == 1 else 's' }}</p>
+              </div>
+            </{{ 'a' if browsable else 'div' }}>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ec-card ec-empty">
+        <div class="ec-empty-icon"><i class="bi bi-grid" aria-hidden="true"></i></div>
+        <h3 class="h5">No categories yet</h3>
+        <p class="ec-muted mb-0">Categories are loaded by running <code>flask init-db</code>.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------- Featured #}
+<section class="ec-section" aria-labelledby="featured-heading">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+      <div>
+        <h2 id="featured-heading" class="ec-section-title">Recently Listed</h2>
+        <p class="ec-muted mb-0">The newest resources shared by students.</p>
+      </div>
+      {% if featured and endpoint_exists('resources.list_resources') %}
+        <a href="{{ url_for('resources.list_resources') }}" class="btn btn-outline-primary">View all resources</a>
+      {% endif %}
+    </div>
+    {% if featured %}
+      <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+        {% for r in featured %}
+          <div class="col">{% include "partials/resource_card.html" %}</div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ec-card ec-empty">
+        <div class="ec-empty-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></div>
+        <h3 class="h5">No resources listed yet</h3>
+        <p class="ec-muted mb-3">Have a textbook or lab kit you no longer need? Be the first to give it a second life.</p>
+        {% if endpoint_exists('resources.add_resource') %}
+          <a href="{{ url_for('resources.add_resource') }}" class="btn btn-success">List a Resource</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------- Benefits #}
+<section class="ec-section ec-section-alt" aria-labelledby="benefits-heading">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 id="benefits-heading" class="ec-section-title">Why Students Use EduCycle</h2>
+    </div>
+    <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+      {% for title, text, icon, tone in [
+           ('Affordable Learning', 'Buy second-hand, borrow for a semester or receive donations instead of paying full price.', 'piggy-bank', ''),
+           ('Reduced Academic Waste', 'Books and equipment keep being used instead of gathering dust or ending up in the bin.', 'recycle', 'green'),
+           ('Student Collaboration', 'Connect with seniors and peers on your campus who have already taken your courses.', 'people', ''),
+           ('Sustainable Resource Usage', 'Every reused resource saves the paper, plastic and energy needed to make a new one.', 'tree', 'green')] %}
+        <div class="col">
+          <div class="ec-card ec-benefit">
+            <span class="ec-icon-tile {{ tone }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i></span>
+            <h3>{{ title }}</h3>
+            <p class="ec-muted small mb-0">{{ text }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ CTA #}
+{% if not current_user and endpoint_exists('auth.register') %}
+<section class="ec-section pb-0" aria-labelledby="cta-heading">
+  <div class="container">
+    <div class="ec-cta d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        <h2 id="cta-heading" class="h3 mb-1">Ready to give your resources a second life?</h2>
+        <p class="mb-0">Join EduCycle with your college details. It's free.</p>
+      </div>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-success btn-lg">Create your account</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

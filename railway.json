@@ -1,0 +1,7 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "deploy": {
+    "startCommand": "sh -c \"flask --app app init-db && flask --app app migrate-db && gunicorn --bind 0.0.0.0:${PORT:-8080} --workers 2 'app:create_app()'\"",
+    "restartPolicyType": "ON_FAILURE"
+  }
+}

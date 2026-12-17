@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "partials/request_macros.html" import status_badge, status_tabs, thumb, request_details, history_list, transaction_link %}
+{% block title %}My Requests{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <h1 class="h2 mb-1">My Requests</h1>
+      <p class="ec-muted mb-0">Resources you have requested from other students.</p>
+    </div>
+    <a href="{{ url_for('resources.list_resources') }}" class="btn btn-primary">
+      <i class="bi bi-search me-2" aria-hidden="true"></i>Explore Resources</a>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container ec-narrow">
+    {{ status_tabs('requests.my_requests', status, counts) }}
+
+    {% if requests %}
+      <div class="d-grid gap-3">
+        {% for q in requests %}
+          <article class="ec-card p-3 p-md-4" id="req-{{ q.request_id }}" aria-labelledby="req-{{ q.request_id }}-title">
+            <div class="d-flex gap-3">
+              {{ thumb(q) }}
+              <div class="flex-grow-1 ec-min-w-0">
+                <h2 class="h6 fw-bold mb-1" id="req-{{ q.request_id }}-title">
+                  {% if q.resource_active %}
+                    <a href="{{ url_for('resources.resource_detail', resource_id=q.resource_id) }}" class="text-decoration-none">{{ q.resource_title }}</a>
+                  {% else %}
+                    {{ q.resource_title }} <span class="small ec-muted fw-normal">(listing removed)</span>
+                  {% endif %}
+                </h2>
+                <div class="d-flex flex-wrap gap-1 align-items-center mb-2">
+                  <span class="ec-badge ec-type-{{ q.request_type }}">{{ q.request_type | label }}</span>
+                  {{ status_badge(q.request_status) }}
+                  <span class="small ec-muted">Sent {{ q.created_at | datetime }}</span>
+                </div>
+                <div class="small"><i class="bi bi-person me-1" aria-hidden="true"></i>Owner: <strong>{{ q.owner_name }}</strong>
+                  <span class="ec-muted">&middot; {{ q.owner_department }}, {{ q.owner_college }}</span></div>
+                {% if q.request_type == 'sell' and q.resource_price is not none %}
+                  <div class="small"><i class="bi bi-tag me-1" aria-hidden="true"></i>Price: {{ q.resource_price | money }}</div>
+                {% endif %}
+
+                <div class="mt-2">{{ request_details(q) }}</div>
+
+                {% if q.request_status == 'accepted' %}
+                  <div class="ec-contact mt-3">
+                    <div class="small fw-semibold mb-1"><i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>Accepted! Contact {{ q.owner_name.split(' ')[0] }} to arrange the handover</div>
+                    <div class="small"><i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ q.owner_email }}</div>
+                    {% if q.owner_phone %}<div class="small"><i class="bi bi-telephone me-1" aria-hidden="true"></i>{{ q.owner_phone }}</div>{% endif %}
+                    <div class="small"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>Pickup: {{ q.pickup_location }}</div>
+                    {% if q.request_type == 'sell' %}<div class="small ec-muted mt-1">Pay the owner directly when you receive the item. EduCycle does not process payments.</div>{% endif %}
+                  </div>
+                {% elif q.request_status == 'rejected' %}
+                  <p class="small ec-muted mt-2 mb-0">The owner declined this request. You can look for similar resources on the Explore page.</p>
+                {% endif %}
+                {% if q.request_status in ['accepted', 'completed', 'cancelled'] %}{{ transaction_link(txns.get(q.request_id)) }}{% endif %}
+
+                {% if q.request_status == 'pending' %}
+                  <form method="post" action="{{ url_for('requests.cancel_request', request_id=q.request_id) }}" class="mt-3"
+                        data-confirm="Cancel your request for &ldquo;{{ q.resource_title }}&rdquo;?"
+                        data-confirm-button="Cancel request" data-confirm-variant="danger">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm" data-loading-text="Cancelling...">
+                      <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel request</button>
+                  </form>
+                {% endif %}
+
+                {{ history_list(history.get(q.request_id), q.request_id) }}
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ec-card ec-empty">
+        <div class="ec-empty-icon"><i class="bi bi-send" aria-hidden="true"></i></div>
+        {% if status %}
+          <h2 class="h5">No {{ status | label | lower }} requests</h2>
+          <p class="ec-muted mb-3">Nothing in this category right now.</p>
+          <a href="{{ url_for('requests.my_requests') }}" class="btn btn-outline-primary">Show all requests</a>
+        {% else %}
+          <h2 class="h5">You have not requested anything yet</h2>
+          <p class="ec-muted mb-3">Find a resource on the Explore page and send a request to its owner.</p>
+          <a href="{{ url_for('resources.list_resources') }}" class="btn btn-primary">Explore Resources</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

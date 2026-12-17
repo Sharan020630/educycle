@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}About Us{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container">
+    <h1 class="h2 mb-1">About EduCycle</h1>
+    <p class="ec-muted mb-0">{{ app_tagline }}</p>
+  </div>
+</section>
+
+<section class="ec-section pt-4">
+  <div class="container">
+    <div class="row g-5 align-items-center mb-5">
+      <div class="col-lg-7 ec-prose">
+        <h2 class="h3">Why EduCycle exists</h2>
+        <p>Every semester, students buy textbooks, reference books, lab equipment and stationery that they use for a few
+          months. When the course ends, those resources often sit on a shelf. At the same time, juniors and classmates
+          need exactly those items and would gladly buy them second-hand, borrow them for a semester, swap something for
+          them, or accept them as a donation.</p>
+        <p>EduCycle is a student-to-student platform that connects these two groups. It keeps academic resources in use,
+          makes studying more affordable, and helps students on the same campus help each other.</p>
+      </div>
+      <div class="col-lg-5">
+        <div class="ec-card p-4">
+          <h2 class="h6 fw-bold mb-3">EduCycle so far</h2>
+          <div class="row g-3 text-center">
+            {% for value, text in [(stats.students, 'Registered students'), (stats.resources_listed, 'Resources listed'),
+                                   (stats.transactions_completed, 'Completed transactions'), (stats.resources_reused, 'Resources reused')] %}
+              <div class="col-6"><div class="ec-stat-value fs-3">{{ '{:,}'.format(value) }}</div><div class="small ec-muted">{{ text }}</div></div>
+            {% endfor %}
+          </div>
+          <p class="small ec-muted mt-3 mb-0">Live figures from the EduCycle database.</p>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="ec-section-title text-center mb-4">Our objectives</h2>
+    <div class="row g-4 row-cols-1 row-cols-md-2 row-cols-lg-3">
+      {% for title, text, icon in [
+           ('Encourage reuse', 'Keep books and equipment in use for more than one batch of students.', 'recycle'),
+           ('Reduce expenses', 'Help students spend less on resources they only need for one semester.', 'piggy-bank'),
+           ('Improve access', 'Make it easier to find the exact resources a course requires.', 'unlock'),
+           ('Promote collaboration', 'Connect juniors and seniors across departments on the same campus.', 'people'),
+           ('Reduce waste', 'Fewer usable resources thrown away or left unused.', 'trash3'),
+           ('Build a sharing ecosystem', 'A lasting habit of passing resources on, term after term.', 'diagram-3')] %}
+        <div class="col">
+          <div class="ec-card p-4 h-100">
+            <span class="ec-icon-tile {{ 'green' if loop.index is even }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i></span>
+            <h3 class="h6 fw-bold mt-3">{{ title }}</h3>
+            <p class="ec-muted small mb-0">{{ text }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="ec-card p-4 mt-5 ec-prose">
+      <h2 class="h5">What EduCycle is, and what it is not</h2>
+      <ul class="mb-0">
+        <li>EduCycle connects students and records requests and transactions between them.</li>
+        <li>EduCycle does <strong>not</strong> process or verify payments, deliver items or guarantee their condition.
+          Students meet and complete exchanges themselves.</li>
+        <li>Administrators can deactivate listings and suspend accounts that break the
+          <a href="{{ url_for('main.terms') }}">Terms and Conditions</a>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

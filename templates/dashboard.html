@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <h1 class="h2 mb-1">Welcome back, {{ current_user.full_name }}!</h1>
+      <p class="ec-muted mb-0">{{ current_user.department }} &middot; Semester {{ current_user.semester }} &middot; {{ current_user.college_name }}</p>
+    </div>
+    <a href="{{ url_for('resources.add_resource') }}" class="btn btn-success">
+      <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>List a Resource</a>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
+    {# ------------------------------------------------ summary cards (live counts) #}
+    <h2 class="visually-hidden">Summary</h2>
+    <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-xl-6 mb-4">
+      {% for value, text, icon, tone, link in [
+           (stats.listings_total, 'Resources listed', 'collection', '', url_for('dashboard.listings')),
+           (stats.listings_available, 'Available now', 'check-circle', 'green', url_for('dashboard.listings')),
+           (stats.incoming_pending, 'Pending incoming requests', 'inbox', '', url_for('requests.incoming', status='pending')),
+           (stats.outgoing_pending, 'Pending requests I sent', 'send', '', url_for('requests.my_requests', status='pending')),
+           (stats.transactions_active, 'Active transactions', 'arrow-left-right', '', url_for('transactions.list_transactions', status='active')),
+           (stats.transactions_completed, 'Completed transactions', 'patch-check', 'green', url_for('transactions.list_transactions', status='completed'))] %}
+        <div class="col">
+          <a href="{{ link }}" class="ec-card ec-card-hover ec-stat-card">
+            <span class="ec-icon-tile {{ tone }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i></span>
+            <span class="ec-stat-card-value">{{ value }}</span>
+            <span class="ec-stat-card-label">{{ text }}</span>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="row g-4">
+      {# ------------------------------------------------ recent activity #}
+      <div class="col-lg-8">
+        <div class="ec-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0">Recent activity</h2>
+            <a href="{{ url_for('notifications.list_notifications') }}" class="small">All notifications</a>
+          </div>
+          {% if activity %}
+            <ul class="ec-activity">
+              {% for a in activity %}
+                {% set icon = {'listing': 'plus-circle', 'request': 'send', 'transaction': 'arrow-left-right'}[a.kind] %}
+                <li>
+                  <span class="ec-activity-icon" aria-hidden="true"><i class="bi bi-{{ icon }}"></i></span>
+                  <div class="ec-min-w-0 flex-grow-1">
+                    <a href="{{ a.link }}" class="fw-semibold text-decoration-none">{{ a.title }}</a>
+                    <div class="small">
+                      <strong>{{ a.actor }}</strong> &middot; {{ a.note or (a.status | label) }}
+                    </div>
+                    <div class="small ec-muted">{{ a.at | date('%d %b %Y, %I:%M %p') }}</div>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <div class="ec-empty py-4">
+              <div class="ec-empty-icon"><i class="bi bi-activity" aria-hidden="true"></i></div>
+              <h3 class="h6">No activity yet</h3>
+              <p class="ec-muted small mb-0">List a resource or request one, and your activity will appear here.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# ------------------------------------------------ quick links #}
+      <div class="col-lg-4">
+        <div class="ec-card p-4 h-100">
+          <h2 class="h5 mb-3">Quick links</h2>
+          <nav class="ec-quick-links" aria-label="Quick links">
+            {% for text, icon, link, badge in [
+                 ('List a Resource', 'plus-circle', url_for('resources.add_resource'), 0),
+                 ('My Listings', 'collection', url_for('dashboard.listings'), 0),
+                 ('Explore Resources', 'search', url_for('resources.list_resources'), 0),
+                 ('Incoming Requests', 'inbox', url_for('requests.incoming'), stats.incoming_pending),
+                 ('My Requests', 'send', url_for('requests.my_requests'), 0),
+                 ('Transaction History', 'arrow-left-right', url_for('transactions.list_transactions'), stats.transactions_active),
+                 ('Notifications', 'bell', url_for('notifications.list_notifications'), unread_notifications)] %}
+              <a href="{{ link }}">
+                <i class="bi bi-{{ icon }}" aria-hidden="true"></i><span>{{ text }}</span>
+                {% if badge %}<span class="badge rounded-pill text-bg-primary ms-auto">{{ badge }}</span>{% else %}<i class="bi bi-chevron-right ms-auto ec-muted" aria-hidden="true"></i>{% endif %}
+              </a>
+            {% endfor %}
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

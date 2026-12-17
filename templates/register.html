@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "partials/form_macros.html" import input, select %}
+{% block title %}Create your account{% endblock %}
+
+{% block content %}
+<section class="ec-auth">
+  <div class="container">
+    <div class="ec-auth-card ec-card mx-auto">
+      <div class="row g-0">
+        <aside class="col-lg-4 ec-auth-aside d-none d-lg-flex">
+          <div>
+            <h2 class="h4 text-white mb-3">Join EduCycle</h2>
+            <p class="mb-4">Give your academic resources a second life and find what you need from students on your campus.</p>
+            <ul class="ec-auth-points">
+              <li><i class="bi bi-tag" aria-hidden="true"></i>Sell books you no longer need</li>
+              <li><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Borrow for a semester</li>
+              <li><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Exchange with classmates</li>
+              <li><i class="bi bi-gift" aria-hidden="true"></i>Donate to juniors</li>
+            </ul>
+          </div>
+          <p class="small mb-0 ec-auth-aside-foot">Your phone number and email are only shared with students you complete a transaction with.</p>
+        </aside>
+
+        <div class="col-lg-8">
+          <div class="ec-auth-body">
+            <h1 class="h3 mb-1">Create your student account</h1>
+            <p class="ec-muted mb-4">Already registered?
+              <a href="{{ url_for('auth.login') }}">Log in</a></p>
+
+            <form method="post" action="{{ url_for('auth.register') }}" class="needs-validation" novalidate>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+              <h2 class="ec-form-section">Personal details</h2>
+              <div class="row">
+                <div class="col-md-6">
+                  {{ input("full_name", "Full name", value=form.full_name, error=errors.full_name,
+                           autocomplete="name", attrs={"maxlength": 100, "minlength": 2},
+                           hint="Enter your full name (2-100 characters).") }}
+                </div>
+                <div class="col-md-6">
+                  {{ input("email", "Email address", type="email", value=form.email, error=errors.email,
+                           autocomplete="email", attrs={"maxlength": 255},
+                           hint="Enter a valid email address.") }}
+                </div>
+                <div class="col-md-6">
+                  {{ input("phone", "Phone number", type="tel", value=form.phone, error=errors.phone,
+                           autocomplete="tel", help="10-digit mobile number, e.g. 98765 43210",
+                           attrs={"inputmode": "tel", "maxlength": 16, "pattern": "[0-9+ \\-]{10,16}"},
+                           hint="Enter a 10-digit mobile number.") }}
+                </div>
+              </div>
+
+              <h2 class="ec-form-section">Academic details</h2>
+              <div class="row">
+                <div class="col-md-6">
+                  {{ input("student_id", "Student ID / USN", value=form.student_id, error=errors.student_id,
+                           autocomplete="off", help="As printed on your college ID card, e.g. 1RV21CS001",
+                           attrs={"maxlength": 30, "pattern": "[A-Za-z0-9][A-Za-z0-9\\/\\-]{2,29}"},
+                           hint="3-30 characters: letters, numbers, '-' or '/'.") }}
+                </div>
+                <div class="col-md-6">
+                  {{ select("semester", "Semester", semester_options, value=form.semester,
+                            error=errors.semester, placeholder="Select semester") }}
+                </div>
+                <div class="col-md-6">
+                  {{ input("college_name", "College name", value=form.college_name, error=errors.college_name,
+                           autocomplete="organization", attrs={"maxlength": 150, "minlength": 2}) }}
+                </div>
+                <div class="col-md-6">
+                  {{ input("department", "Department", value=form.department, error=errors.department,
+                           help="e.g. Computer Science, Mechanical", attrs={"maxlength": 100, "minlength": 2}) }}
+                </div>
+              </div>
+
+              <h2 class="ec-form-section">Password</h2>
+              <div class="row">
+                <div class="col-md-6">
+                  {{ input("password", "Password", type="password", error=errors.password,
+                           autocomplete="new-password", toggle_password=True, help=password_rule,
+                           attrs={"minlength": 8, "maxlength": 128, "pattern": "(?=.*[A-Za-z])(?=.*\\d).{8,128}"},
+                           hint=password_rule) }}
+                </div>
+                <div class="col-md-6">
+                  {{ input("confirm_password", "Confirm password", type="password", error=errors.confirm_password,
+                           autocomplete="new-password", toggle_password=True,
+                           attrs={"data-match": "#password", "maxlength": 128},
+                           hint="Re-enter the same password. Both entries must match.") }}
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-lg w-100 mt-2" data-loading-text="Creating account...">
+                Create account
+              </button>
+              <p class="small ec-muted text-center mt-3 mb-0">Fields marked <span class="text-danger">*</span> are required.</p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

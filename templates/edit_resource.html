@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Edit listing{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container">
+    <nav aria-label="Breadcrumb">
+      <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.listings') }}">My Listings</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('resources.resource_detail', resource_id=resource.resource_id) }}">{{ resource.title }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Edit</li>
+      </ol>
+    </nav>
+    <h1 class="h2 mb-1">Edit listing</h1>
+    <p class="ec-muted mb-0">Changes are visible to other students as soon as you save.</p>
+  </div>
+</section>
+<section class="py-4">
+  <div class="container ec-form-container">
+    {% if resource.is_active == 0 %}
+      <div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+        This listing was deactivated by an administrator{% if resource.deactivated_reason %}: {{ resource.deactivated_reason }}{% endif %}.
+        It stays hidden from other students even after you edit it.</div>
+    {% endif %}
+    {% include "partials/resource_form.html" %}
+  </div>
+</section>
+{% endblock %}

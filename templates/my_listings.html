@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}My Listings{% endblock %}
+
+{% block content %}
+<section class="ec-page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <h1 class="h2 mb-1">My Listings</h1>
+      <p class="ec-muted mb-0">Resources you have shared on EduCycle.</p>
+    </div>
+    <a href="{{ url_for('resources.add_resource') }}" class="btn btn-success">
+      <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>List a Resource</a>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-3 row-cols-2 row-cols-md-4 mb-4">
+      {% for value, text, icon in [
+           (counts.total, 'Total listings', 'collection'),
+           (counts.available, 'Available', 'check-circle'),
+           (counts.in_use, 'Reserved / on loan', 'hourglass-split'),
+           (counts.inactive, 'Unavailable / hidden', 'eye-slash')] %}
+        <div class="col">
+          <div class="ec-card p-3 d-flex align-items-center gap-3 h-100">
+            <span class="ec-icon-tile"><i class="bi bi-{{ icon }}" aria-hidden="true"></i></span>
+            <div><div class="fs-4 fw-bold lh-1">{{ value }}</div><div class="small ec-muted">{{ text }}</div></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if listings %}
+      <div class="ec-card">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0 ec-table">
+            <caption class="visually-hidden">Your listings</caption>
+            <thead>
+              <tr>
+                <th scope="col">Resource</th>
+                <th scope="col">Type</th>
+                <th scope="col">Status</th>
+                <th scope="col">Listed</th>
+                <th scope="col" class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in listings %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-3">
+                      {% if r.image_path %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ r.image_path) }}" alt="" class="ec-thumb" loading="lazy">
+                      {% else %}
+                        <span class="ec-thumb ec-thumb-placeholder" aria-hidden="true"><i class="bi bi-{{ r.category_icon }}"></i></span>
+                      {% endif %}
+                      <div>
+                        <a href="{{ url_for('resources.resource_detail', resource_id=r.resource_id) }}" class="fw-semibold text-decoration-none">{{ r.title }}</a>
+                        <div class="small ec-muted">{{ r.category_name }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="ec-badge ec-type-{{ r.transaction_type }}">{{ r.transaction_type | label }}</span>
+                    {% if r.transaction_type == 'sell' %}<div class="small mt-1">{{ r.price | money }}</div>{% endif %}
+                  </td>
+                  <td>
+                    {% if not r.is_active %}
+                      <span class="ec-badge bg-danger-subtle text-danger-emphasis">Deactivated by admin</span>
+                    {% else %}
+                      <span class="ec-badge bg-{{ r.availability_status | status_class }}-subtle text-{{ r.availability_status | status_class }}-emphasis">{{ r.availability_status | label }}</span>
+                    {% endif %}
+                    {% if r.pending_requests %}<div class="small mt-1"><a href="{{ url_for('requests.incoming', status='pending') }}">{{ r.pending_requests }} pending request{{ '' if r.pending_requests == 1 else 's' }}</a></div>{% endif %}
+                  </td>
+                  <td class="small text-nowrap">{{ r.created_at | date }}</td>
+                  <td class="text-end">
+                    <div class="d-inline-flex gap-1">
+                      <a href="{{ url_for('resources.resource_detail', resource_id=r.resource_id) }}" class="btn btn-sm btn-light-primary" aria-label="View {{ r.title }}">
+                        <i class="bi bi-eye" aria-hidden="true"></i></a>
+                      <a href="{{ url_for('resources.edit_resource', resource_id=r.resource_id) }}" class="btn btn-sm btn-light-primary" aria-label="Edit {{ r.title }}">
+                        <i class="bi bi-pencil" aria-hidden="true"></i></a>
+                      <form method="post" action="{{ url_for('resources.delete_resource', resource_id=r.resource_id) }}"
+                            data-confirm="Delete &ldquo;{{ r.title }}&rdquo;? This cannot be undone." data-confirm-button="Delete" data-confirm-variant="danger">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete {{ r.title }}">
+                          <i class="bi bi-trash" aria-hidden="true"></i></button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <div class="ec-card ec-empty">
+        <div class="ec-empty-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></div>
+        <h2 class="h5">You have not listed anything yet</h2>
+        <p class="ec-muted mb-3">List a textbook, notes or lab equipment you no longer need. It only takes a couple of minutes.</p>
+        <a href="{{ url_for('resources.add_resource') }}" class="btn btn-success">List your first resource</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

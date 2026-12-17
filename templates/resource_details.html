@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}{{ r.title }}{% endblock %}
+
+{% block content %}
+<section class="ec-page-header ec-page-header-compact">
+  <div class="container">
+    <nav aria-label="Breadcrumb">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('resources.list_resources') }}">Explore</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('resources.list_resources', category=r.category_id) }}">{{ r.category_name }}</a></li>
+        <li class="breadcrumb-item active text-truncate" aria-current="page">{{ r.title }}</li>
+      </ol>
+    </nav>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
+    {% if r.is_active == 0 %}
+      <div class="alert alert-warning"><i class="bi bi-eye-slash-fill me-2" aria-hidden="true"></i>
+        This listing was deactivated by an administrator{% if r.deactivated_reason %}: {{ r.deactivated_reason }}{% endif %}.
+        Other students cannot see it.</div>
+    {% elif r.availability_status != 'available' %}
+      <div class="alert alert-info"><i class="bi bi-info-circle-fill me-2" aria-hidden="true"></i>
+        This resource is currently <strong>{{ r.availability_status | label | lower }}</strong> and cannot be requested.</div>
+    {% endif %}
+
+    <div class="row g-4">
+      {# ------------------------------------------------ image + description #}
+      <div class="col-lg-7">
+        <div class="ec-card overflow-hidden mb-4">
+          {% if r.image_path %}
+            <img class="ec-detail-img" src="{{ url_for('static', filename='uploads/' ~ r.image_path) }}" alt="Photo of {{ r.title }}">
+          {% else %}
+            <div class="ec-detail-img ec-resource-img-placeholder" aria-hidden="true"><i class="bi bi-{{ r.category_icon }}"></i></div>
+          {% endif %}
+        </div>
+        <div class="ec-card p-4">
+          <h2 class="h5 mb-3">Description</h2>
+          <p class="ec-prewrap mb-0">{{ r.description }}</p>
+        </div>
+      </div>
+
+      {# ------------------------------------------------ summary + action #}
+      <div class="col-lg-5">
+        <div class="ec-card p-4 mb-4">
+          <div class="d-flex flex-wrap gap-1 mb-2">
+            <span class="ec-badge ec-type-{{ r.transaction_type }}">{{ r.transaction_type | label }}</span>
+            <span class="ec-badge ec-badge-neutral">{{ r.resource_condition | label }}</span>
+            <span class="ec-badge bg-{{ r.availability_status | status_class }}-subtle text-{{ r.availability_status | status_class }}-emphasis">{{ r.availability_status | label }}</span>
+            {% if is_owner %}<span class="ec-badge ec-badge-own"><i class="bi bi-person-check" aria-hidden="true"></i>Your listing</span>{% endif %}
+          </div>
+          <h1 class="h3 mb-2">{{ r.title }}</h1>
+          <div class="mb-3">
+            {% if r.transaction_type == 'sell' %}
+              <span class="ec-price fs-3">{{ r.price | money }}</span>
+            {% elif r.transaction_type == 'donate' %}
+              <span class="ec-price fs-3 text-success">Free</span>
+            {% elif r.transaction_type == 'borrow' %}
+              <span class="ec-price fs-4">Borrow for up to {{ r.borrowing_duration }} day{{ '' if r.borrowing_duration == 1 else 's' }}</span>
+            {% else %}
+              <span class="ec-price fs-4">Available for exchange</span>
+            {% endif %}
+          </div>
+
+          {# ---- action panel ---- #}
+          {% if is_owner %}
+            <div class="ec-action-panel">
+              <p class="small mb-2"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>This is your listing. Other students can send you requests for it.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('resources.edit_resource', resource_id=r.resource_id) }}" class="btn btn-primary">
+                  <i class="bi bi-pencil me-2" aria-hidden="true"></i>Edit listing</a>
+                <form method="post" action="{{ url_for('resources.delete_resource', resource_id=r.resource_id) }}"
+                      data-confirm="Delete &ldquo;{{ r.title }}&rdquo;? This cannot be undone." data-confirm-button="Delete" data-confirm-variant="danger">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-danger" data-loading-text="Deleting...">
+                    <i class="bi bi-trash me-2" aria-hidden="true"></i>Delete</button>
+                </form>
+              </div>
+            </div>
+          {% elif not current_user %}
+            <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-primary btn-lg w-100">
+              <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Log in to send a request</a>
+            <p class="small ec-muted text-center mt-2 mb-0">New here? <a href="{{ url_for('auth.register') }}">Create a free student account</a></p>
+          {% elif current_user.role != 'student' %}
+            <p class="small ec-muted mb-0"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Administrators cannot request resources.</p>
+          {% elif my_active_request %}
+            <div class="ec-action-panel">
+              <p class="mb-2">
+                <span class="ec-badge bg-{{ my_active_request.request_status | status_class }}-subtle text-{{ my_active_request.request_status | status_class }}-emphasis">{{ my_active_request.request_status | label }}</span>
+                <span class="small ms-1">You sent a request on {{ my_active_request.created_at | date }}.</span>
+              </p>
+              <a href="{{ url_for('requests.my_requests') }}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-send me-1" aria-hidden="true"></i>View in My Requests</a>
+            </div>
+          {% elif not is_requestable %}
+            <button type="button" class="btn btn-secondary btn-lg w-100" disabled>
+              <i class="bi bi-slash-circle me-2" aria-hidden="true"></i>Currently {{ r.availability_status | label | lower }}</button>
+          {% else %}
+            {% from "partials/form_macros.html" import input, textarea %}
+            <form method="post" action="{{ url_for('requests.create_request', resource_id=r.resource_id) }}"
+                  class="needs-validation ec-request-form" novalidate>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% if r.transaction_type == 'borrow' %}
+                {{ input("requested_return_date", "I will return it by", type="date",
+                         value=request_form.requested_return_date, error=request_errors.requested_return_date,
+                         help="Latest allowed: " ~ max_request_return_label ~ " (the owner's lending period).",
+                         attrs={"min": min_request_return, "max": max_request_return},
+                         hint="Choose a date within the owner's lending period.") }}
+              {% elif r.transaction_type == 'exchange' %}
+                {{ textarea("offered_resource_description", "What will you offer in exchange?",
+                            value=request_form.offered_resource_description,
+                            error=request_errors.offered_resource_description, rows=3,
+                            help="e.g. 'Data Structures by Tanenbaum, 2nd edition, good condition'",
+                            attrs={"maxlength": 500, "minlength": 3},
+                            hint="Describe the resource you are offering.") }}
+              {% endif %}
+              {{ textarea("message", "Message to the owner", value=request_form.message, error=request_errors.message,
+                          required=False, rows=2, help="Optional. Up to " ~ request_message_max ~ " characters.",
+                          attrs={"maxlength": request_message_max}) }}
+              <button type="submit" class="btn btn-primary btn-lg w-100" data-loading-text="Sending request...">
+                <i class="bi bi-{{ action_icon }} me-2" aria-hidden="true"></i>{{ action_label }}</button>
+              <p class="small ec-muted text-center mt-2 mb-0">The owner sees your name, department and college.
+                Contact details are shared only after the request is accepted.</p>
+            </form>
+          {% endif %}
+        </div>
+
+        {# ---- type-specific details ---- #}
+        <div class="ec-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-3">{{ r.transaction_type | label }} details</h2>
+          <dl class="ec-dl mb-0">
+            {% if r.transaction_type == 'sell' %}
+              <dt>Selling price</dt><dd>{{ r.price | money }}</dd>
+              <dt>Payment</dt><dd>Arranged directly with the owner when you meet. EduCycle does not process payments.</dd>
+            {% elif r.transaction_type == 'borrow' %}
+              <dt>Borrowing duration</dt><dd>{{ r.borrowing_duration }} day{{ '' if r.borrowing_duration == 1 else 's' }}</dd>
+              <dt>Latest return date</dt><dd>{{ r.expected_return_date | date if r.expected_return_date else 'Not specified' }}</dd>
+            {% elif r.transaction_type == 'exchange' %}
+              <dt>Wanted in exchange</dt><dd>{{ r.exchange_requirement }}</dd>
+              {% if r.exchange_details %}<dt>Exchange details</dt><dd class="ec-prewrap">{{ r.exchange_details }}</dd>{% endif %}
+            {% else %}
+              <dt>Donation availability</dt><dd>{{ r.donation_availability }}</dd>
+              {% if r.collection_details %}<dt>Collection details</dt><dd class="ec-prewrap">{{ r.collection_details }}</dd>{% endif %}
+            {% endif %}
+          </dl>
+        </div>
+
+        <div class="ec-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-3">Listing information</h2>
+          <dl class="ec-dl mb-0">
+            <dt>Category</dt><dd><i class="bi bi-{{ r.category_icon }} me-1" aria-hidden="true"></i>{{ r.category_name }}</dd>
+            <dt>Condition</dt><dd>{{ r.resource_condition | label }}</dd>
+            <dt>Availability</dt><dd>{{ r.availability_status | label }}</dd>
+            <dt>Pickup location</dt><dd>{{ r.pickup_location }}</dd>
+            <dt>Preferred contact</dt><dd>{{ contact_labels[r.contact_preference] }}</dd>
+            <dt>Listed on</dt><dd>{{ r.created_at | date }}</dd>
+            {% if r.updated_at and r.updated_at != r.created_at %}<dt>Last updated</dt><dd>{{ r.updated_at | date }}</dd>{% endif %}
+          </dl>
+        </div>
+
+        <div class="ec-card p-4">
+          <h2 class="h6 fw-bold mb-3">Listed by</h2>
+          <div class="d-flex align-items-center gap-3">
+            <span class="ec-avatar" aria-hidden="true">{{ r.owner_name[:1] | upper }}</span>
+            <div>
+              <div class="fw-semibold">{{ r.owner_name }}</div>
+              <div class="small ec-muted">{{ r.owner_department }}{% if r.owner_college %} &middot; {{ r.owner_college }}{% endif %}</div>
+              <div class="small ec-muted">Member since {{ r.owner_since | date('%b %Y') }}</div>
+            </div>
+          </div>
+          <p class="small ec-muted mt-3 mb-0"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Contact details are shared only after the owner accepts your request.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

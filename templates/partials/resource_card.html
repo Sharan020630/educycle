@@ -1,0 +1,45 @@
+{# Resource card. Expects `r` = a row selected with models.resource.CARD_COLUMNS #}
+{% set detail_url = url_for('resources.resource_detail', resource_id=r.resource_id) if endpoint_exists('resources.resource_detail') else None %}
+<article class="ec-card ec-card-hover ec-resource-card">
+  {% if r.image_path %}
+    <img class="ec-resource-img" src="{{ url_for('static', filename='uploads/' ~ r.image_path) }}"
+         alt="Photo of {{ r.title }}" loading="lazy">
+  {% else %}
+    <div class="ec-resource-img-placeholder" aria-hidden="true"><i class="bi bi-{{ r.category_icon or 'box' }}"></i></div>
+  {% endif %}
+  <div class="ec-resource-body">
+    <div class="d-flex flex-wrap gap-1 mb-2">
+      <span class="ec-badge ec-type-{{ r.transaction_type }}">{{ r.transaction_type | label }}</span>
+      <span class="ec-badge ec-badge-neutral">{{ r.resource_condition | label }}</span>
+      {% if current_user and current_user.user_id == r.owner_id %}
+        <span class="ec-badge ec-badge-own"><i class="bi bi-person-check" aria-hidden="true"></i>Your listing</span>
+      {% endif %}
+      {% if r.availability_status != 'available' %}
+        <span class="ec-badge bg-{{ r.availability_status | status_class }}-subtle text-{{ r.availability_status | status_class }}-emphasis">{{ r.availability_status | label }}</span>
+      {% endif %}
+    </div>
+    <h3 class="ec-resource-title">{{ r.title }}</h3>
+    <p class="ec-meta mb-1"><i class="bi bi-{{ r.category_icon or 'box' }} me-1" aria-hidden="true"></i>{{ r.category_name }}</p>
+    <p class="ec-resource-desc mb-3">{{ r.description }}</p>
+    <div class="mt-auto">
+      <div class="d-flex justify-content-between align-items-end gap-3 mb-3">
+        <div class="flex-shrink-0">
+          {% if r.transaction_type == 'sell' %}
+            <div class="ec-price">{{ r.price | money }}</div>
+          {% elif r.transaction_type == 'donate' %}
+            <div class="ec-price text-success">Free</div>
+          {% else %}
+            <div class="fw-semibold">{{ r.transaction_type | label }}</div>
+          {% endif %}
+        </div>
+        <div class="ec-meta text-end ec-min-w-0">
+          <div class="text-truncate"><i class="bi bi-person me-1" aria-hidden="true"></i>{{ r.owner_name }}</div>
+          {% if r.owner_college %}<div class="small text-truncate" title="{{ r.owner_college }}">{{ r.owner_college }}</div>{% endif %}
+        </div>
+      </div>
+      {% if detail_url %}
+        <a href="{{ detail_url }}" class="btn btn-outline-primary w-100">View Details</a>
+      {% endif %}
+    </div>
+  </div>
+</article>

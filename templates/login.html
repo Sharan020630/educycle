@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "partials/form_macros.html" import input %}
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<section class="ec-auth">
+  <div class="container">
+    <div class="ec-auth-card ec-auth-card-sm ec-card mx-auto">
+      <div class="ec-auth-body">
+        <div class="text-center mb-4">
+          <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="56" height="56" class="mb-3">
+          <h1 class="h3 mb-1">Welcome back</h1>
+          <p class="ec-muted mb-0">Log in to manage your listings and requests.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('auth.login') }}" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+          {{ input("identifier", "Email or Student ID", value=form.identifier, error=errors.identifier,
+                   autocomplete="username", attrs={"maxlength": 255, "autofocus": "autofocus"},
+                   hint="Enter your email or student ID.") }}
+          {{ input("password", "Password", type="password", error=errors.password,
+                   autocomplete="current-password", toggle_password=True,
+                   hint="Enter your password.") }}
+
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" value="1" id="remember" name="remember"
+                     {% if form.remember %}checked{% endif %} aria-describedby="remember-help">
+              <label class="form-check-label" for="remember">Remember me</label>
+            </div>
+            <span id="remember-help" class="small ec-muted">Keeps you signed in for 30 days</span>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg w-100" data-loading-text="Logging in...">Log in</button>
+        </form>
+
+        <p class="small ec-muted mt-3 mb-0 text-center">
+          Forgot your password? Password reset by email is not available yet. Please contact your EduCycle administrator.
+        </p>
+        <hr class="my-4">
+        <p class="text-center mb-0">New to EduCycle?
+          <a href="{{ url_for('auth.register') }}" class="fw-semibold">Create a student account</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

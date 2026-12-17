@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Transaction: {{ t.resource_title }}{% endblock %}
+
+{% block content %}
+{% set kind = t.transaction_type %}
+{% set active = t.transaction_status in ['in_progress', 'return_pending'] %}
+{% set my_confirmed_at = t.owner_confirmed_at if is_owner else t.requester_confirmed_at %}
+{% set other_name = t.requester_name if is_owner else t.owner_name %}
+{% set other_email = t.requester_email if is_owner else t.owner_email %}
+{% set other_phone = t.requester_phone if is_owner else t.owner_phone %}
+{# Button text and confirmation-step labels per type and role #}
+{% set labels = {
+     'sell':     {'owner': 'I handed it over and received payment', 'requester': 'I received it and paid',
+                  'owner_step': 'Owner: handed over and paid', 'requester_step': 'Buyer: received and paid'},
+     'exchange': {'owner': 'Exchange completed on my side', 'requester': 'Exchange completed on my side',
+                  'owner_step': 'Owner: exchange done', 'requester_step': 'Requester: exchange done'},
+     'donate':   {'owner': 'I handed over the donation', 'requester': 'I received the donation',
+                  'owner_step': 'Owner: donation handed over', 'requester_step': 'Recipient: donation received'},
+     'borrow':   {'owner': 'I have received the item back', 'requester': 'I have returned the item',
+                  'owner_step': 'Owner: received it back', 'requester_step': 'Borrower: returned it'} } %}
+{% set my_label = labels[kind]['owner' if is_owner else 'requester'] %}
+<section class="ec-page-header ec-page-header-compact">
+  <div class="container">
+    <nav aria-label="Breadcrumb">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('transactions.list_transactions') }}">Transactions</a></li>
+        <li class="breadcrumb-item active text-truncate" aria-current="page">{{ t.resource_title }}</li>
+      </ol>
+    </nav>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        {# ------------------------------------------- summary #}
+        <div class="ec-card p-4 mb-4">
+          <div class="d-flex gap-3 align-items-start">
+            {% if t.resource_image %}
+              <img src="{{ url_for('static', filename='uploads/' ~ t.resource_image) }}" alt="" class="ec-thumb ec-thumb-lg">
+            {% else %}
+              <span class="ec-thumb ec-thumb-lg ec-thumb-placeholder" aria-hidden="true"><i class="bi bi-{{ t.category_icon }}"></i></span>
+            {% endif %}
+            <div class="ec-min-w-0">
+              <div class="d-flex flex-wrap gap-1 mb-1">
+                <span class="ec-badge ec-type-{{ kind }}">{{ kind | label }}</span>
+                <span class="ec-badge bg-{{ t.transaction_status | status_class }}-subtle text-{{ t.transaction_status | status_class }}-emphasis">{{ t.transaction_status | label }}</span>
+                <span class="ec-badge ec-badge-neutral">{{ 'You are the owner' if is_owner else ('You are the borrower' if kind == 'borrow' else 'You are the requester') }}</span>
+              </div>
+              <h1 class="h4 mb-1">{{ t.resource_title }}</h1>
+              <p class="small ec-muted mb-0">Started {{ t.created_at | datetime }}{% if t.completed_at %} &middot; Completed {{ t.completed_at | datetime }}{% endif %}{% if t.cancelled_at %} &middot; Cancelled {{ t.cancelled_at | datetime }}{% endif %}</p>
+            </div>
+          </div>
+
+          <dl class="ec-dl mt-4 mb-0">
+            {% if kind == 'sell' %}
+              <dt>Agreed price</dt><dd>{{ t.agreed_price | money if t.agreed_price is not none else 'Not recorded' }}</dd>
+              <dt>Payment</dt><dd>Paid directly between you. EduCycle does not process or verify payments.</dd>
+            {% elif kind == 'borrow' %}
+              <dt>Return by</dt><dd><strong>{{ t.expected_return_date | date if t.expected_return_date else 'Not specified' }}</strong></dd>
+            {% elif kind == 'exchange' %}
+              <dt>Offered in exchange</dt><dd class="ec-prewrap">{{ t.offered_resource_description or 'Not recorded' }}</dd>
+            {% else %}
+              <dt>Donation</dt><dd>Free of charge</dd>
+            {% endif %}
+            <dt>Pickup location</dt><dd>{{ t.pickup_location }}</dd>
+            {% if t.request_message %}<dt>Request message</dt><dd class="ec-prewrap">{{ t.request_message }}</dd>{% endif %}
+          </dl>
+        </div>
+
+        {# ------------------------------------------- confirmations + actions #}
+        <div class="ec-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-3">{{ 'Return confirmation' if kind == 'borrow' else 'Completion confirmation' }}</h2>
+          <ul class="ec-confirm-list">
+            {% for step, at in [(labels[kind]['owner_step'], t.owner_confirmed_at), (labels[kind]['requester_step'], t.requester_confirmed_at)] %}
+              <li class="{{ 'done' if at }}">
+                <i class="bi bi-{{ 'check-circle-fill' if at else 'circle' }}" aria-hidden="true"></i>
+                <span>{{ step }}</span>
+                <span class="small ec-muted ms-auto text-end">{{ at | datetime if at else 'Waiting' }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+
+          {% if t.transaction_status == 'completed' %}
+            <div class="alert alert-success mb-0"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
+              Both of you confirmed. This transaction is complete.{% if kind == 'borrow' %} The item is available to lend again.{% endif %}</div>
+          {% elif t.transaction_status == 'cancelled' %}
+            <div class="alert alert-secondary mb-0"><i class="bi bi-x-circle me-2" aria-hidden="true"></i>This transaction was cancelled.</div>
+          {% else %}
+            {% if my_confirmed_at %}
+              <p class="mb-0"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>You confirmed on {{ my_confirmed_at | datetime }}. Waiting for {{ other_name.split(' ')[0] }} to confirm.</p>
+            {% else %}
+              <p class="small ec-muted">
+                {% if kind == 'borrow' %}
+                  {{ 'Confirm once the borrower has given the item back to you.' if is_owner else 'Confirm once you have given the item back to the owner.' }}
+                {% else %}
+                  Confirm only after the handover has actually happened. The transaction completes when both of you confirm.
+                {% endif %}
+              </p>
+              <form method="post"
+                    action="{{ url_for('transactions.confirm_return' if kind == 'borrow' else 'transactions.complete_transaction', transaction_id=t.transaction_id) }}"
+                    data-confirm="Confirm: &ldquo;{{ my_label }}&rdquo;? This cannot be undone." data-confirm-button="Confirm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-success" data-loading-text="Confirming...">
+                  <i class="bi bi-check2-circle me-2" aria-hidden="true"></i>{{ my_label }}</button>
+              </form>
+            {% endif %}
+            {% if can_cancel %}
+              <form method="post" action="{{ url_for('transactions.cancel_transaction', transaction_id=t.transaction_id) }}" class="mt-3"
+                    data-confirm="Cancel this transaction? The request will be cancelled and the resource becomes available again."
+                    data-confirm-button="Cancel transaction" data-confirm-variant="danger">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-link text-danger p-0" data-loading-text="Cancelling...">Cancel this transaction</button>
+                <span class="small ec-muted d-block">Possible only until someone confirms.</span>
+              </form>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="ec-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-3">{{ 'Requested by' if is_owner else 'Owner' }}</h2>
+          <div class="d-flex align-items-center gap-3">
+            <span class="ec-avatar" aria-hidden="true">{{ other_name[:1] | upper }}</span>
+            <div class="ec-min-w-0">
+              <div class="fw-semibold">{{ other_name }}</div>
+              <div class="small ec-muted">{{ t.requester_department if is_owner else t.owner_department }} &middot; {{ t.requester_college if is_owner else t.owner_college }}</div>
+            </div>
+          </div>
+          {% if active %}
+            <div class="ec-contact mt-3">
+              <div class="small"><i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ other_email }}</div>
+              {% if other_phone %}<div class="small"><i class="bi bi-telephone me-1" aria-hidden="true"></i>{{ other_phone }}</div>{% endif %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="ec-card p-4">
+          <h2 class="h6 fw-bold mb-3">History</h2>
+          {% if history %}
+            <ol class="ec-history-list ec-history-open">
+              {% for h in history %}
+                <li>
+                  <span class="ec-badge bg-{{ h.new_status | status_class }}-subtle text-{{ h.new_status | status_class }}-emphasis">{{ h.new_status | label }}</span>
+                  <span class="small">{{ h.note or h.action | replace('_', ' ') }}</span>
+                  <span class="small ec-muted d-block">{{ h.created_at | datetime }}{% if h.changed_by_name %} &middot; {{ h.changed_by_name }}{% endif %}</span>
+                </li>
+              {% endfor %}
+            </ol>
+          {% else %}
+            <p class="small ec-muted mb-0">No history recorded.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
