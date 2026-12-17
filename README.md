@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # EduCycle
 
 **Share Knowledge. Reuse Resources. Grow Together.**
@@ -185,6 +184,3 @@ refused outright). Every upload is decoded and re-encoded by Pillow, which remov
   using the details shown after acceptance. Notifications appear when a page is loaded (no live updates).
 * No automatic reminders before a borrowed item's return date.
 * Profile editing and password change are not available yet.
-=======
-# educycle
->>>>>>> 6a6c5a3583fd2bf3b0a6a59e3ec1240891f8521c
